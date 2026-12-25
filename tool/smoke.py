@@ -62,6 +62,12 @@ tap('إنجازاتي', 3); shot('8_album')
 alive()
 adb('shell', 'pm', 'revoke', PKG, 'android.permission.CAMERA'); time.sleep(1)
 adb('shell', 'am', 'start', '-W', '-n', f'{PKG}/.MainActivity'); time.sleep(8)
-tap('تحدي اليوم'); tap('أرسمها على الورق', 4); shot('9_permission')
+tap('تحدي اليوم'); tap('أرسمها على الورق', 8); shot('9_permission')
+for _ in range(10):  # refuse the system prompt, by any of its wordings
+    no = [t for t, _ in nodes() if t.strip() in ("Don\u2019t allow", "Don't allow", 'Deny', "Don&apos;t allow")]
+    if no: tap(no[0].strip(), 3); break
+    time.sleep(2)
+find('نحتاج إلى إذن الكاميرا'); shot('10_refused')
+tap('ارسم فوق شاشة مضيئة', 3); find('أكملت الرسمة'); shot('11_light')
 alive()
 print('SMOKE OK')
