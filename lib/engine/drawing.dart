@@ -10,8 +10,7 @@ class DrawingInfo {
 
   String get asset => 'assets/drawings/$cat/$id.svg';
 
-  static DrawingInfo fromJson(Map j) => DrawingInfo(
-      id: j['id'], ar: j['ar'], en: j['en'], cat: j['cat'], level: j['level'], steps: j['steps'], unlock: j['unlock'], svg: j['svg']);
+  static DrawingInfo fromJson(Map j) => DrawingInfo(id: j['id'], ar: j['ar'], en: j['en'], cat: j['cat'], level: j['level'], steps: j['steps'], unlock: j['unlock'], svg: j['svg']);
   Map<String, dynamic> toJson() => {'id': id, 'ar': ar, 'en': en, 'cat': cat, 'level': level, 'steps': steps, 'unlock': ?unlock, 'svg': ?svg};
 }
 

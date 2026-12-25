@@ -13,8 +13,7 @@ class AlbumItem {
   final DateTime at;
 
   Map<String, dynamic> toJson() => {'id': id, 'title': title, 'at': at.millisecondsSinceEpoch, 'kind': kind};
-  static AlbumItem fromJson(Map j) =>
-      AlbumItem(id: j['id'], title: j['title'], at: DateTime.fromMillisecondsSinceEpoch(j['at']), kind: j['kind']);
+  static AlbumItem fromJson(Map j) => AlbumItem(id: j['id'], title: j['title'], at: DateTime.fromMillisecondsSinceEpoch(j['at']), kind: j['kind']);
 }
 
 class Reward {
@@ -131,14 +130,15 @@ class Store extends ChangeNotifier {
   Future<void> save() async {
     notifyListeners();
     await _box?.put(
-        'state',
-        jsonEncode({
-          'name': name, 'lang': lang, 'avatar': avatar, 'session': sessionMinutes, 'girl': girl, 'voice': voice, //
-          'iraqi': iraqi, 'sounds': sounds, 'unlockAll': unlockAll, 'hd': hdCamera, 'intro': seenIntro, 'stars': stars,
-          'digital': digitalSaved, 'photos': photosMade, 'seconds': secondsDrawn, 'done': done, 'doneLevel': doneLevel,
-          'doneCat': doneCat, 'fav': [...favorites], 'daily': [...dailyDone], 'badges': [...earned],
-          'album': [for (final a in album) a.toJson()], 'custom': [for (final c in custom) c.toJson()],
-        }));
+      'state',
+      jsonEncode({
+        'name': name, 'lang': lang, 'avatar': avatar, 'session': sessionMinutes, 'girl': girl, 'voice': voice, //
+        'iraqi': iraqi, 'sounds': sounds, 'unlockAll': unlockAll, 'hd': hdCamera, 'intro': seenIntro, 'stars': stars,
+        'digital': digitalSaved, 'photos': photosMade, 'seconds': secondsDrawn, 'done': done, 'doneLevel': doneLevel,
+        'doneCat': doneCat, 'fav': [...favorites], 'daily': [...dailyDone], 'badges': [...earned],
+        'album': [for (final a in album) a.toJson()], 'custom': [for (final c in custom) c.toJson()],
+      }),
+    );
   }
 
   void update(void Function() change) {
@@ -168,13 +168,21 @@ class Store extends ChangeNotifier {
     }
     stars += r.stars;
     if (level > lvl) r.newLevel = levelName();
-    if (!unlockAll) r.unlocked = [for (final x in library) if (x.unlock != null && x.unlock! > before && x.unlock! <= total) x];
+    if (!unlockAll) {
+      r.unlocked = [
+        for (final x in library)
+          if (x.unlock != null && x.unlock! > before && x.unlock! <= total) x,
+      ];
+    }
     r.badges = _newBadges();
     save();
     return r;
   }
 
-  List<Badge> _newBadges() => [for (final b in badges) if (b.value(this) >= b.goal && earned.add(b.id)) b];
+  List<Badge> _newBadges() => [
+    for (final b in badges)
+      if (b.value(this) >= b.goal && earned.add(b.id)) b,
+  ];
 
   Future<AlbumItem> addArtwork(Uint8List bytes, String title, String kind) async {
     final a = AlbumItem(id: 'a${DateTime.now().microsecondsSinceEpoch}', title: title, at: DateTime.now(), kind: kind);
@@ -195,15 +203,15 @@ class Store extends ChangeNotifier {
   }
 
   void addCustom(DrawingInfo d) => update(() {
-        custom.insert(0, d);
-        photosMade++;
-        _newBadges();
-      });
+    custom.insert(0, d);
+    photosMade++;
+    _newBadges();
+  });
 
   void removeCustom(DrawingInfo d) => update(() {
-        custom.remove(d);
-        favorites.remove(d.id);
-      });
+    custom.remove(d);
+    favorites.remove(d.id);
+  });
 
   Future<void> deletePhotos() async {
     album = [];

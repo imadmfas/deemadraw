@@ -44,21 +44,28 @@ mixin DrawingSession<T extends StatefulWidget> on State<T> {
         canPop: false,
         child: AlertDialog(
           content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Dima(pose: 'sleep', height: 150),
-              const SizedBox(height: 10),
-              Text(t('وقت الراحة!', 'Time for a rest!'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-              Text(t('ارتاح عيونك شوية، ورسمتك محفوظة بمكانها.', 'Rest your eyes for a while. Your drawing will wait.'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, height: 1.5)),
-              const SizedBox(height: 16),
-              BigButton(text: t('أنهي الرسم الآن', 'Stop for now'), onTap: () => Navigator.pop(c, false)),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () async {
-                  if (await parentGate(c) && c.mounted) Navigator.pop(c, true);
-                },
-                child: Text(t('وقت إضافي (وليّ الأمر)', 'More time (parents)')),
-              ),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Dima(pose: 'sleep', height: 150),
+                const SizedBox(height: 10),
+                Text(t('وقت الراحة!', 'Time for a rest!'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                Text(
+                  t('ارتاح عيونك شوية، ورسمتك محفوظة بمكانها.', 'Rest your eyes for a while. Your drawing will wait.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 17, height: 1.5),
+                ),
+                const SizedBox(height: 16),
+                BigButton(text: t('أنهي الرسم الآن', 'Stop for now'), onTap: () => Navigator.pop(c, false)),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () async {
+                    if (await parentGate(c) && c.mounted) Navigator.pop(c, true);
+                  },
+                  child: Text(t('وقت إضافي (وليّ الأمر)', 'More time (parents)')),
+                ),
+              ],
+            ),
           ),
         ),
       ),

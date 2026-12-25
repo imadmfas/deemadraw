@@ -51,11 +51,11 @@ class PaperDetector {
   }
 
   static Offset _rotate(Offset p, int turns) => switch (turns % 4) {
-        1 => Offset(1 - p.dy, p.dx),
-        2 => Offset(1 - p.dx, 1 - p.dy),
-        3 => Offset(p.dy, 1 - p.dx),
-        _ => p,
-      };
+    1 => Offset(1 - p.dy, p.dx),
+    2 => Offset(1 - p.dx, 1 - p.dy),
+    3 => Offset(p.dy, 1 - p.dx),
+    _ => p,
+  };
 
   static Uint8List _downscale(LumaFrame f, int step, int w, int h) {
     final out = Uint8List(w * h);
@@ -138,7 +138,7 @@ class PaperDetector {
     }
     final pts = <Offset>[
       for (var y = 0; y < h; y++)
-        if (hi[y] >= 0) ...[Offset(lo[y].toDouble(), y.toDouble()), Offset(hi[y].toDouble(), y.toDouble())]
+        if (hi[y] >= 0) ...[Offset(lo[y].toDouble(), y.toDouble()), Offset(hi[y].toDouble(), y.toDouble())],
     ];
     final hull = _hull(pts);
     if (hull.length < 4) return null;
@@ -155,10 +155,7 @@ class PaperDetector {
     var clipped = 0;
     for (var i = 0; i < 4; i++) {
       final a = quad[i], b = quad[(i + 1) % 4];
-      if ((a.dx < 1.2 && b.dx < 1.2) ||
-          (a.dy < 1.2 && b.dy < 1.2) ||
-          (a.dx > w - 2.2 && b.dx > w - 2.2) ||
-          (a.dy > h - 2.2 && b.dy > h - 2.2)) {
+      if ((a.dx < 1.2 && b.dx < 1.2) || (a.dy < 1.2 && b.dy < 1.2) || (a.dx > w - 2.2 && b.dx > w - 2.2) || (a.dy > h - 2.2 && b.dy > h - 2.2)) {
         clipped++;
       }
       final u = quad[(i + 3) % 4] - a, v = b - a;

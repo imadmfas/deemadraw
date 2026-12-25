@@ -62,7 +62,10 @@ String traceLines(TraceJob j) {
   final lo = hi * .4;
 
   final edge = Uint8List(w * h);
-  final stack = <int>[for (var i = 0; i < thin.length; i++) if (thin[i] >= hi) i];
+  final stack = <int>[
+    for (var i = 0; i < thin.length; i++)
+      if (thin[i] >= hi) i,
+  ];
   for (final s in stack) {
     edge[s] = 1;
   }
@@ -80,7 +83,10 @@ String traceLines(TraceJob j) {
   var chains = _link(edge, w, h);
   final minLen = math.max(w, h) * (.075 - .055 * detail);
   if (o.coloring) _closeGaps(chains, math.max(w, h) * .03);
-  chains = [for (final c in chains) if (_length(c) >= minLen) c];
+  chains = [
+    for (final c in chains)
+      if (_length(c) >= minLen) c,
+  ];
   chains.sort((a, b) => _length(b).compareTo(_length(a)));
   if (chains.length > 700) chains = chains.sublist(0, 700);
   final eps = .7 + 1.5 * o.smooth;
@@ -273,7 +279,10 @@ List<Offset> _simplify(List<Offset> p, double eps) {
         ..add((bi, b));
     }
   }
-  return [for (var i = 0; i < p.length; i++) if (keep[i]) p[i]];
+  return [
+    for (var i = 0; i < p.length; i++)
+      if (keep[i]) p[i],
+  ];
 }
 
 List<Offset> _round(List<Offset> p, double smooth) {

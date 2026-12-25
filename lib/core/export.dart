@@ -15,8 +15,12 @@ abstract final class Export {
   static Uint8List _png(Uint8List b) => img.encodePng(img.decodeImage(b)!);
   static Future<Uint8List> png(Uint8List b) async => b.length > 4 && b[0] == 0x89 && b[1] == 0x50 ? b : compute(_png, b);
 
-  static Future<void> share(Uint8List bytes) async =>
-      SharePlus.instance.share(ShareParams(files: [XFile.fromData(await png(bytes), mimeType: 'image/png', name: 'dima-draw.png')], fileNameOverrides: ['dima-draw.png']));
+  static Future<void> share(Uint8List bytes) async => SharePlus.instance.share(
+    ShareParams(
+      files: [XFile.fromData(await png(bytes), mimeType: 'image/png', name: 'dima-draw.png')],
+      fileNameOverrides: ['dima-draw.png'],
+    ),
+  );
 
   static Future<void> printImage(Uint8List bytes, {bool landscape = false}) async {
     final p = await png(bytes);
@@ -25,7 +29,13 @@ abstract final class Export {
       onLayout: (f) async {
         final doc = pw.Document();
         final page = landscape ? f.landscape : f;
-        doc.addPage(pw.Page(pageFormat: page, margin: const pw.EdgeInsets.all(PdfPageFormat.cm), build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(p), fit: pw.BoxFit.contain))));
+        doc.addPage(
+          pw.Page(
+            pageFormat: page,
+            margin: const pw.EdgeInsets.all(PdfPageFormat.cm),
+            build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(p), fit: pw.BoxFit.contain)),
+          ),
+        );
         return doc.save();
       },
     );

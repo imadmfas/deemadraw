@@ -40,19 +40,16 @@ class Homography {
 
   Offset apply(Offset p) {
     final w = h[6] * p.dx + h[7] * p.dy + h[8];
-    return Offset(
-      (h[0] * p.dx + h[1] * p.dy + h[2]) / w,
-      (h[3] * p.dx + h[4] * p.dy + h[5]) / w,
-    );
+    return Offset((h[0] * p.dx + h[1] * p.dy + h[2]) / w, (h[3] * p.dx + h[4] * p.dy + h[5]) / w);
   }
 
   /// Column-major 4x4 matrix for [Canvas.transform].
   Float64List toMatrix4() => Float64List.fromList([
-        h[0], h[3], 0, h[6], //
-        h[1], h[4], 0, h[7], //
-        0, 0, 1, 0, //
-        h[2], h[5], 0, h[8],
-      ]);
+    h[0], h[3], 0, h[6], //
+    h[1], h[4], 0, h[7], //
+    0, 0, 1, 0, //
+    h[2], h[5], 0, h[8],
+  ]);
 }
 
 /// Orders four corners clockwise (on screen) starting with the top-left one.

@@ -132,10 +132,14 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
       ..color = color;
     void run(double k, {Offset shift = Offset.zero}) {
       if (s.length == 1) {
-        c.drawCircle(s[0].p + shift, s[0].w * k / 2, Paint()
-          ..color = p.color
-          ..blendMode = p.blendMode
-          ..maskFilter = p.maskFilter);
+        c.drawCircle(
+          s[0].p + shift,
+          s[0].w * k / 2,
+          Paint()
+            ..color = p.color
+            ..blendMode = p.blendMode
+            ..maskFilter = p.maskFilter,
+        );
         return;
       }
       final even = s.every((d) => d.w == s[0].w);
@@ -194,13 +198,13 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
   }
 
   void _undo() => setState(() {
-        redo.add(paint);
-        paint = undo.removeLast();
-      });
+    redo.add(paint);
+    paint = undo.removeLast();
+  });
   void _redo() => setState(() {
-        undo.add(paint);
-        paint = redo.removeLast();
-      });
+    undo.add(paint);
+    paint = redo.removeLast();
+  });
 
   Future<ui.Image> flatten({int size = 1200}) async {
     final rec = ui.PictureRecorder();
@@ -269,94 +273,163 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
   // ---- UI --------------------------------------------------------------------
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: !_dirty,
-        onPopInvokedWithResult: (did, _) async {
-          if (did) return;
-          final leave = await confirm(context, t('الخروج دون حفظ؟', 'Leave without saving?'), t('ستضيع الألوان التي وضعتها.', 'Your colours will be lost.'), t('خروج', 'Leave'), color: Colors.red.shade600);
-          if (leave && context.mounted) {
-            _dirty = false;
-            setState(() {});
-            WidgetsBinding.instance.addPostFrameCallback((_) => context.mounted ? Navigator.pop(context) : null);
-          }
-        },
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(widget.info == null ? t('لوحة حرة', 'Free painting') : t(widget.info!.ar, widget.info!.en)),
-            actions: [
-              IconButton(tooltip: t('تراجع', 'Undo'), icon: const Icon(Icons.undo_rounded), onPressed: undo.isEmpty || _busy ? null : _undo),
-              IconButton(tooltip: t('إعادة', 'Redo'), icon: const Icon(Icons.redo_rounded), onPressed: redo.isEmpty || _busy ? null : _redo),
-              IconButton(tooltip: t('مسح الكل', 'Clear all'), icon: const Icon(Icons.layers_clear_rounded), onPressed: paint == null || _busy ? null : () => commit(null)),
-              IconButton(tooltip: t('حفظ', 'Save'), icon: const Icon(Icons.save_rounded, color: Color(0xFFDB2777), size: 28), onPressed: _busy ? null : _save),
-              const SizedBox(width: 6),
-            ],
-          ),
-          body: SafeArea(
-            top: false,
-            child: LayoutBuilder(builder: (_, box) {
-              final wide = box.maxWidth > box.maxHeight;
-              final board = Center(child: Padding(padding: const EdgeInsets.all(12), child: AspectRatio(aspectRatio: 1, child: _board())));
-              return wide ? Row(children: [Expanded(child: board), SizedBox(width: math.min(320, box.maxWidth * .4), child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: _tools())))]) : Column(children: [Expanded(child: board), Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _tools())]);
-            }),
-          ),
-        ),
+    canPop: !_dirty,
+    onPopInvokedWithResult: (did, _) async {
+      if (did) return;
+      final leave = await confirm(
+        context,
+        t('الخروج دون حفظ؟', 'Leave without saving?'),
+        t('ستضيع الألوان التي وضعتها.', 'Your colours will be lost.'),
+        t('خروج', 'Leave'),
+        color: Colors.red.shade600,
       );
+      if (leave && context.mounted) {
+        _dirty = false;
+        setState(() {});
+        WidgetsBinding.instance.addPostFrameCallback((_) => context.mounted ? Navigator.pop(context) : null);
+      }
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(widget.info == null ? t('لوحة حرة', 'Free painting') : t(widget.info!.ar, widget.info!.en)),
+        actions: [
+          IconButton(tooltip: t('تراجع', 'Undo'), icon: const Icon(Icons.undo_rounded), onPressed: undo.isEmpty || _busy ? null : _undo),
+          IconButton(tooltip: t('إعادة', 'Redo'), icon: const Icon(Icons.redo_rounded), onPressed: redo.isEmpty || _busy ? null : _redo),
+          IconButton(tooltip: t('مسح الكل', 'Clear all'), icon: const Icon(Icons.layers_clear_rounded), onPressed: paint == null || _busy ? null : () => commit(null)),
+          IconButton(
+            tooltip: t('حفظ', 'Save'),
+            icon: const Icon(Icons.save_rounded, color: Color(0xFFDB2777), size: 28),
+            onPressed: _busy ? null : _save,
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (_, box) {
+            final wide = box.maxWidth > box.maxHeight;
+            final board = Center(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: AspectRatio(aspectRatio: 1, child: _board()),
+              ),
+            );
+            return wide
+                ? Row(
+                    children: [
+                      Expanded(child: board),
+                      SizedBox(
+                        width: math.min(320, box.maxWidth * .4),
+                        child: Center(
+                          child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: _tools()),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      Expanded(child: board),
+                      Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _tools()),
+                    ],
+                  );
+          },
+        ),
+      ),
+    ),
+  );
 
   Widget _board() => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line, width: 2)),
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(builder: (_, b) {
-          final k = b.maxWidth / px;
-          return Listener(
-            key: const Key('board'),
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (e) => _down(e, k),
-            onPointerMove: (e) => _move(e, k),
-            onPointerUp: _up,
-            onPointerCancel: _up,
-            child: Stack(fit: StackFit.expand, children: [
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: C.line, width: 2),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (_, b) {
+        final k = b.maxWidth / px;
+        return Listener(
+          key: const Key('board'),
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (e) => _down(e, k),
+          onPointerMove: (e) => _move(e, k),
+          onPointerUp: _up,
+          onPointerCancel: _up,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
               RepaintBoundary(child: CustomPaint(painter: _PaintLayer(paint, _stroke, brush, color, _live))),
-              if (_art != null) IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: TracePainter(art: _art!, width: 4)))),
+              if (_art != null)
+                IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: TracePainter(art: _art!, width: 4)),
+                  ),
+                ),
               if (_busy) const Center(child: CircularProgressIndicator()),
-            ]),
-          );
-        }),
-      );
+            ],
+          ),
+        );
+      },
+    ),
+  );
 
   Widget _tools() {
     Widget b(Brush x, IconData i, String l) => RoundIcon(i, label: l, active: brush == x, size: 50, onTap: () => setState(() => brush = x));
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-        b(Brush.fill, Icons.format_color_fill_rounded, t('تعبئة', 'Fill')),
-        b(Brush.marker, Icons.brush_rounded, t('قلم تلوين', 'Marker')),
-        b(Brush.pencil, Icons.edit_rounded, t('قلم رصاص', 'Pencil')),
-        b(Brush.water, Icons.water_drop_rounded, t('فرشاة مائية', 'Watercolour')),
-        b(Brush.eraser, Icons.auto_fix_normal_rounded, t('ممحاة', 'Eraser')),
-      ]),
-      if (brush != Brush.fill)
-        Row(children: [
-          const Icon(Icons.circle, size: 8, color: C.soft),
-          Expanded(child: Slider(value: _size, min: 6, max: 90, onChanged: (v) => setState(() => _size = v))),
-          const Icon(Icons.circle, size: 22, color: C.soft),
-        ])
-      else
-        const SizedBox(height: 10),
-      Wrap(alignment: WrapAlignment.center, spacing: 7, runSpacing: 7, children: [
-        for (final c in paintColors)
-          Press(
-            label: t('لون', 'Colour'),
-            onTap: () => setState(() {
-              color = c;
-              if (brush == Brush.eraser) brush = Brush.marker;
-            }),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: color == c ? C.deep : C.line, width: color == c ? 4 : 2)),
-            ),
-          ),
-      ]),
-    ]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            b(Brush.fill, Icons.format_color_fill_rounded, t('تعبئة', 'Fill')),
+            b(Brush.marker, Icons.brush_rounded, t('قلم تلوين', 'Marker')),
+            b(Brush.pencil, Icons.edit_rounded, t('قلم رصاص', 'Pencil')),
+            b(Brush.water, Icons.water_drop_rounded, t('فرشاة مائية', 'Watercolour')),
+            b(Brush.eraser, Icons.auto_fix_normal_rounded, t('ممحاة', 'Eraser')),
+          ],
+        ),
+        if (brush != Brush.fill)
+          Row(
+            children: [
+              const Icon(Icons.circle, size: 8, color: C.soft),
+              Expanded(
+                child: Slider(value: _size, min: 6, max: 90, onChanged: (v) => setState(() => _size = v)),
+              ),
+              const Icon(Icons.circle, size: 22, color: C.soft),
+            ],
+          )
+        else
+          const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            for (final c in paintColors)
+              Press(
+                label: t('لون', 'Colour'),
+                onTap: () => setState(() {
+                  color = c;
+                  if (brush == Brush.eraser) brush = Brush.marker;
+                }),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: c,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color == c ? C.deep : C.line, width: color == c ? 4 : 2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 

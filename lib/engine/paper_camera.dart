@@ -91,8 +91,8 @@ class PaperCamera extends ChangeNotifier {
         problem = code.contains('access') || code.contains('permission') || code.contains('notallowed') || code.contains('denied')
             ? CameraProblem.denied
             : code.contains('notfound')
-                ? CameraProblem.missing
-                : CameraProblem.failed;
+            ? CameraProblem.missing
+            : CameraProblem.failed;
       } catch (e) {
         debugPrint('camera: $e');
         await _quiet(() async => c?.dispose());

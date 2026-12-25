@@ -20,22 +20,42 @@ void main() {
   runApp(const DimaApp());
 }
 
-class DimaApp extends StatelessWidget {
+class DimaApp extends StatefulWidget {
   const DimaApp({super.key, this.home});
   final Widget? home;
   @override
+  State<DimaApp> createState() => _DimaAppState();
+}
+
+class _DimaAppState extends State<DimaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didHaveMemoryPressure() => library.trim();
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: store,
-        builder: (_, _) => MaterialApp(
-          title: 'DIMA Draw',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          locale: Locale(store.lang),
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: home ?? const SplashScreen(),
-        ),
-      );
+    listenable: store,
+    builder: (_, _) => MaterialApp(
+      title: 'DIMA Draw',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      locale: Locale(store.lang),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: widget.home ?? const SplashScreen(),
+    ),
+  );
 }
 
 /// Loads everything behind a short welcome animation.
@@ -74,34 +94,54 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    Animation<double> part(double a, double b, [Curve c = Curves.easeOutBack]) => CurvedAnimation(parent: _c, curve: Interval(a, b, curve: c));
+    Animation<double> part(double a, double b, [Curve c = Curves.easeOutBack]) => CurvedAnimation(
+      parent: _c,
+      curve: Interval(a, b, curve: c),
+    );
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ScaleTransition(scale: part(0, .5), child: Image.asset('assets/images/logo.png', width: 150)),
-            const SizedBox(height: 16),
-            FadeTransition(
-              opacity: part(.3, .7, Curves.easeOut),
-              child: const Column(children: [
-                Text('ديمة ترسم', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: C.deep, height: 1.2)),
-                Text('DIMA Draw', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.pink)),
-              ]),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: 260,
-              height: 26,
-              child: AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(painter: _Squiggle(part(.45, 1, Curves.easeInOut).value))),
-            ),
-            FadeTransition(opacity: part(.6, 1, Curves.easeOut), child: Text(t('خيالك على الورق', 'Your imagination on paper'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500))),
-            if (_failed) ...[
-              const SizedBox(height: 20),
-              Text(t('تعذر فتح بيانات التطبيق', 'Could not open the app data')),
-              const SizedBox(height: 10),
-              BigButton(text: t('حاول مرة أخرى', 'Try again'), onTap: _load),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ScaleTransition(scale: part(0, .5), child: Image.asset('assets/images/logo.png', width: 150)),
+              const SizedBox(height: 16),
+              FadeTransition(
+                opacity: part(.3, .7, Curves.easeOut),
+                child: const Column(
+                  children: [
+                    Text(
+                      'ديمة ترسم',
+                      style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: C.deep, height: 1.2),
+                    ),
+                    Text(
+                      'DIMA Draw',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.pink),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: 260,
+                height: 26,
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, _) => CustomPaint(painter: _Squiggle(part(.45, 1, Curves.easeInOut).value)),
+                ),
+              ),
+              FadeTransition(
+                opacity: part(.6, 1, Curves.easeOut),
+                child: Text(t('خيالك على الورق', 'Your imagination on paper'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+              ),
+              if (_failed) ...[
+                const SizedBox(height: 20),
+                Text(t('تعذر فتح بيانات التطبيق', 'Could not open the app data')),
+                const SizedBox(height: 10),
+                BigButton(text: t('حاول مرة أخرى', 'Try again'), onTap: _load),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );
@@ -122,12 +162,13 @@ class _Squiggle extends CustomPainter {
     }
     final m = p.computeMetrics().first;
     canvas.drawPath(
-        m.extractPath(0, m.length * v.clamp(0, 1)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7
-          ..strokeCap = StrokeCap.round
-          ..color = C.yellow);
+      m.extractPath(0, m.length * v.clamp(0, 1)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..color = C.yellow,
+    );
   }
 
   @override

@@ -16,9 +16,7 @@ img.Image? _open(Uint8List bytes, int maxSide) {
   final up = img.bakeOrientation(d);
   final long = math.max(up.width, up.height);
   if (long <= maxSide) return up;
-  return up.width >= up.height
-      ? img.copyResize(up, width: maxSide, interpolation: img.Interpolation.average)
-      : img.copyResize(up, height: maxSide, interpolation: img.Interpolation.average);
+  return up.width >= up.height ? img.copyResize(up, width: maxSide, interpolation: img.Interpolation.average) : img.copyResize(up, height: maxSide, interpolation: img.Interpolation.average);
 }
 
 LumaFrame _luma(img.Image im) {

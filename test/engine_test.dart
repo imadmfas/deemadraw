@@ -13,8 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 LumaFrame scene(List<Offset> quad, {int w = 1280, int h = 720, bool hand = false, double noise = 8, int table = 90, int turns = 0}) {
   final rnd = math.Random(7);
   final b = Uint8List(w * h);
-  final h2p = Homography.fromQuads([for (final q in quad) Offset(q.dx * w, q.dy * h)],
-      const [Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)])!;
+  final h2p = Homography.fromQuads([for (final q in quad) Offset(q.dx * w, q.dy * h)], const [Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)])!;
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       final p = h2p.apply(Offset(x + .5, y + .5));
@@ -29,8 +28,7 @@ LumaFrame scene(List<Offset> quad, {int w = 1280, int h = 720, bool hand = false
   return LumaFrame(b, w, h, w, quarterTurns: turns);
 }
 
-double worst(List<Offset> a, List<Offset> b) =>
-    [for (var i = 0; i < 4; i++) (a[i] - b[i]).distance].reduce(math.max);
+double worst(List<Offset> a, List<Offset> b) => [for (var i = 0; i < 4; i++) (a[i] - b[i]).distance].reduce(math.max);
 
 const flat = [Offset(.25, .1), Offset(.75, .1), Offset(.75, .9), Offset(.25, .9)];
 const tilted = [Offset(.32, .15), Offset(.70, .18), Offset(.82, .88), Offset(.18, .84)];

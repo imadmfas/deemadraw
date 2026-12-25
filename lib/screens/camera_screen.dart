@@ -113,13 +113,7 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
     final g = _g0;
     if (locked || g == null) return;
     final plane = _plane(view);
-    setState(() => transform = g.gesture(
-          area: plane?.size ?? view,
-          startFocal: _f0,
-          focal: plane?.fromView.apply(d.localFocalPoint) ?? d.localFocalPoint,
-          scaleBy: d.scale,
-          rotateBy: d.rotation,
-        ));
+    setState(() => transform = g.gesture(area: plane?.size ?? view, startFocal: _f0, focal: plane?.fromView.apply(d.localFocalPoint) ?? d.localFocalPoint, scaleBy: d.scale, rotateBy: d.rotation));
   }
 
   // ---- paper -------------------------------------------------------------
@@ -177,7 +171,9 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
       final view = MediaQuery.sizeOf(context), m = _mapper(view);
       final w = view.width * .7, h = view.height * .56;
       final r = Rect.fromCenter(center: view.center(Offset.zero), width: w, height: h);
-      tracker.reset([for (final p in [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft]) m.toImage(p)]);
+      tracker.reset([
+        for (final p in [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft]) m.toImage(p),
+      ]);
       transform = const TraceTransform();
     }
     _setTracking(false);
@@ -278,19 +274,35 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
     return Scaffold(
       backgroundColor: _light ? Colors.white : const Color(0xFF17112B),
       resizeToAvoidBottomInset: false,
-      body: Stack(fit: StackFit.expand, children: [
-        if (cam.ready && !_light) _preview(view),
-        if (showArt) _overlay(view),
-        if (showArt) _gestures(view),
-        if (_editing && cam.ready) _corners(view),
-        if (!showArt) _state(),
-        if (_searching) _banner(t('نبحث عن الورقة…', 'Looking for the paper…')),
-        if (showArt && _chrome) ..._controls(view, pad),
-        if (!showArt) Positioned(top: pad.top + 10, right: 12, child: RoundIcon(Icons.close_rounded, label: t('إغلاق', 'Close'), dark: true, onTap: () => Navigator.pop(context))),
-        if (showArt && !_chrome)
-          Positioned(top: pad.top + 10, right: 12, child: RoundIcon(Icons.fullscreen_exit_rounded, label: t('إظهار الأدوات', 'Show tools'), dark: true, onTap: () => setState(() => _chrome = true))),
-        if (_saving) const ColoredBox(color: Color(0x88000000), child: Center(child: CircularProgressIndicator(color: Colors.white))),
-      ]),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (cam.ready && !_light) _preview(view),
+          if (showArt) _overlay(view),
+          if (showArt) _gestures(view),
+          if (_editing && cam.ready) _corners(view),
+          if (!showArt) _state(),
+          if (_searching) _banner(t('نبحث عن الورقة…', 'Looking for the paper…')),
+          if (showArt && _chrome) ..._controls(view, pad),
+          if (!showArt)
+            Positioned(
+              top: pad.top + 10,
+              right: 12,
+              child: RoundIcon(Icons.close_rounded, label: t('إغلاق', 'Close'), dark: true, onTap: () => Navigator.pop(context)),
+            ),
+          if (showArt && !_chrome)
+            Positioned(
+              top: pad.top + 10,
+              right: 12,
+              child: RoundIcon(Icons.fullscreen_exit_rounded, label: t('إظهار الأدوات', 'Show tools'), dark: true, onTap: () => setState(() => _chrome = true)),
+            ),
+          if (_saving)
+            const ColoredBox(
+              color: Color(0x88000000),
+              child: Center(child: CircularProgressIndicator(color: Colors.white)),
+            ),
+        ],
+      ),
     );
   }
 
@@ -298,7 +310,10 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
     final s = cam.imageSize!;
     return RepaintBoundary(
       child: ClipRect(
-        child: FittedBox(fit: BoxFit.cover, child: SizedBox(width: s.width, height: s.height, child: CameraPreview(cam.controller!))),
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(width: s.width, height: s.height, child: CameraPreview(cam.controller!)),
+        ),
       ),
     );
   }
@@ -331,55 +346,67 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
   }
 
   Widget _gestures(Size view) => GestureDetector(
-        key: const Key('gestures'),
-        behavior: HitTestBehavior.opaque,
-        onScaleStart: (d) => _scaleStart(d, view),
-        onScaleUpdate: (d) => _scaleUpdate(d, view),
-        onScaleEnd: (_) => _g0 = null,
-      );
+    key: const Key('gestures'),
+    behavior: HitTestBehavior.opaque,
+    onScaleStart: (d) => _scaleStart(d, view),
+    onScaleUpdate: (d) => _scaleUpdate(d, view),
+    onScaleEnd: (_) => _g0 = null,
+  );
 
   Widget _corners(Size view) {
     final m = _mapper(view);
     final pts = [for (final c in tracker.corners!) m.toView(c)];
-    return Stack(children: [
-      IgnorePointer(child: CustomPaint(size: Size.infinite, painter: _QuadPainter(pts))),
-      for (var i = 0; i < 4; i++)
+    return Stack(
+      children: [
+        IgnorePointer(
+          child: CustomPaint(size: Size.infinite, painter: _QuadPainter(pts)),
+        ),
+        for (var i = 0; i < 4; i++)
+          Positioned(
+            left: pts[i].dx - 34,
+            top: pts[i].dy - 34,
+            child: GestureDetector(
+              key: Key('corner$i'),
+              onPanUpdate: (d) {
+                final p = pts[i] + d.delta;
+                final next = [...tracker.corners!];
+                next[i] = m.toImage(Offset(p.dx.clamp(0, view.width).toDouble(), p.dy.clamp(0, view.height).toDouble()));
+                if (_convex(next)) setState(() => tracker.reset(next));
+              },
+              child: Container(
+                width: 68,
+                height: 68,
+                alignment: Alignment.center,
+                color: Colors.transparent,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: C.yellow.withValues(alpha: .55),
+                    border: Border.all(color: C.deep, width: 4),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
-          left: pts[i].dx - 34,
-          top: pts[i].dy - 34,
-          child: GestureDetector(
-            key: Key('corner$i'),
-            onPanUpdate: (d) {
-              final p = pts[i] + d.delta;
-              final next = [...tracker.corners!];
-              next[i] = m.toImage(Offset(p.dx.clamp(0, view.width).toDouble(), p.dy.clamp(0, view.height).toDouble()));
-              if (_convex(next)) setState(() => tracker.reset(next));
-            },
-            child: Container(
-              width: 68,
-              height: 68,
-              alignment: Alignment.center,
-              color: Colors.transparent,
-              child: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: C.yellow.withValues(alpha: .55), border: Border.all(color: C.deep, width: 4))),
+          left: 24,
+          right: 24,
+          bottom: MediaQuery.paddingOf(context).bottom + 24,
+          child: Center(
+            child: BigButton(
+              icon: Icons.check_rounded,
+              text: t('هذه زوايا ورقتي', 'These are my corners'),
+              onTap: () => setState(() {
+                _editing = false;
+                locked = true;
+              }),
             ),
           ),
         ),
-      Positioned(
-        left: 24,
-        right: 24,
-        bottom: MediaQuery.paddingOf(context).bottom + 24,
-        child: Center(
-          child: BigButton(
-            icon: Icons.check_rounded,
-            text: t('هذه زوايا ورقتي', 'These are my corners'),
-            onTap: () => setState(() {
-              _editing = false;
-              locked = true;
-            }),
-          ),
-        ),
-      ),
-    ]);
+      ],
+    );
   }
 
   static bool _convex(List<Offset> q) {
@@ -391,16 +418,22 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
   }
 
   Widget _banner(String s) => Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          decoration: BoxDecoration(color: const Color(0xCC241B40), borderRadius: BorderRadius.circular(24)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 3, color: C.yellow)),
-            const SizedBox(width: 14),
-            Text(s, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      );
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      decoration: BoxDecoration(color: const Color(0xCC241B40), borderRadius: BorderRadius.circular(24)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 3, color: C.yellow)),
+          const SizedBox(width: 14),
+          Text(
+            s,
+            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// Loading, permission refused, or no usable camera.
   Widget _state() {
@@ -413,37 +446,38 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
           padding: const EdgeInsets.all(28),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(children: [
-              const Dima(height: 150),
-              const SizedBox(height: 16),
-              Text(
-                denied
-                    ? t('نحتاج إلى إذن الكاميرا حتى نرى الورقة. لا تُرسل أي صورة خارج الجهاز.', 'We need the camera to see your paper. No picture ever leaves this device.')
-                    : t('لم نتمكن من فتح الكاميرا.', 'We could not open the camera.'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 19, height: 1.5, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 22),
-              BigButton(icon: Icons.refresh_rounded, text: t('حاول مرة أخرى', 'Try again'), onTap: () => cam.start(hd: store.hdCamera)),
-              if (denied && !kIsWeb) ...[
-                const SizedBox(height: 12),
-                BigButton(
-                  icon: Icons.settings_rounded,
-                  text: t('إعدادات الجهاز (وليّ الأمر)', 'Device settings (parents)'),
-                  color: C.sky,
-                  onTap: () async {
-                    if (await parentGate(context)) await AppSettings.openAppSettings();
-                  },
+            child: Column(
+              children: [
+                const Dima(height: 150),
+                const SizedBox(height: 16),
+                Text(
+                  denied
+                      ? t('نحتاج إلى إذن الكاميرا حتى نرى الورقة. لا تُرسل أي صورة خارج الجهاز.', 'We need the camera to see your paper. No picture ever leaves this device.')
+                      : t('لم نتمكن من فتح الكاميرا.', 'We could not open the camera.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 19, height: 1.5, fontWeight: FontWeight.w700),
                 ),
+                const SizedBox(height: 22),
+                BigButton(
+                  icon: Icons.refresh_rounded,
+                  text: t('حاول مرة أخرى', 'Try again'),
+                  onTap: () => cam.start(hd: store.hdCamera),
+                ),
+                if (denied && !kIsWeb) ...[
+                  const SizedBox(height: 12),
+                  BigButton(
+                    icon: Icons.settings_rounded,
+                    text: t('إعدادات الجهاز (وليّ الأمر)', 'Device settings (parents)'),
+                    color: C.sky,
+                    onTap: () async {
+                      if (await parentGate(context)) await AppSettings.openAppSettings();
+                    },
+                  ),
+                ],
+                const SizedBox(height: 12),
+                BigButton(icon: Icons.lightbulb_rounded, text: t('ارسم فوق شاشة مضيئة', 'Trace over a bright screen'), filled: false, onTap: () => setState(() => _light = true)),
               ],
-              const SizedBox(height: 12),
-              BigButton(
-                icon: Icons.lightbulb_rounded,
-                text: t('ارسم فوق شاشة مضيئة', 'Trace over a bright screen'),
-                filled: false,
-                onTap: () => setState(() => _light = true),
-              ),
-            ]),
+            ),
           ),
         ),
       ),
@@ -453,7 +487,10 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
   List<Widget> _controls(Size view, EdgeInsets pad) {
     final small = view.shortestSide < 600;
     final b = small ? 46.0 : 56.0;
-    Widget icon(IconData i, String l, VoidCallback? f, {bool on = false}) => Padding(padding: const EdgeInsets.all(3), child: RoundIcon(i, label: l, size: b, dark: true, active: on, color: C.purple, onTap: f));
+    Widget icon(IconData i, String l, VoidCallback? f, {bool on = false}) => Padding(
+      padding: const EdgeInsets.all(3),
+      child: RoundIcon(i, label: l, size: b, dark: true, active: on, color: C.purple, onTap: f),
+    );
     void pick(_Tool x) => setState(() => _tool = _tool == x ? null : x);
 
     final tools = <Widget>[
@@ -477,29 +514,41 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
         top: pad.top + 8,
         left: pad.left + 8,
         right: pad.right + 8,
-        child: Row(children: [
-          icon(Icons.arrow_back_rounded, t('رجوع', 'Back'), () => Navigator.maybePop(context)),
-          const Spacer(),
-          icon(_hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded, _hidden ? t('إظهار الرسمة', 'Show drawing') : t('إخفاء الرسمة', 'Hide drawing'), () => setState(() => _hidden = !_hidden), on: _hidden),
-          Padding(
-            padding: const EdgeInsets.all(3),
-            child: Press(
-              key: const Key('lock'),
-              label: locked ? t('مثبّتة', 'Locked') : t('ثبّت الرسمة', 'Lock'),
-              onTap: _toggleLock,
-              child: Container(
-                height: b,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(color: locked ? C.yellow : const Color(0xB3241B40), borderRadius: BorderRadius.circular(b / 2)),
-                child: Row(children: [
-                  Icon(locked ? Icons.lock_rounded : Icons.lock_open_rounded, color: locked ? C.ink : Colors.white, size: b * .5),
-                  const SizedBox(width: 6),
-                  Text(locked ? t('مثبّتة', 'Locked') : t('ثبّت', 'Lock'), style: TextStyle(color: locked ? C.ink : Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                ]),
+        child: Row(
+          children: [
+            icon(Icons.arrow_back_rounded, t('رجوع', 'Back'), () => Navigator.maybePop(context)),
+            const Spacer(),
+            icon(
+              _hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+              _hidden ? t('إظهار الرسمة', 'Show drawing') : t('إخفاء الرسمة', 'Hide drawing'),
+              () => setState(() => _hidden = !_hidden),
+              on: _hidden,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(3),
+              child: Press(
+                key: const Key('lock'),
+                label: locked ? t('مثبّتة', 'Locked') : t('ثبّت الرسمة', 'Lock'),
+                onTap: _toggleLock,
+                child: Container(
+                  height: b,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(color: locked ? C.yellow : const Color(0xB3241B40), borderRadius: BorderRadius.circular(b / 2)),
+                  child: Row(
+                    children: [
+                      Icon(locked ? Icons.lock_rounded : Icons.lock_open_rounded, color: locked ? C.ink : Colors.white, size: b * .5),
+                      const SizedBox(width: 6),
+                      Text(
+                        locked ? t('مثبّتة', 'Locked') : t('ثبّت', 'Lock'),
+                        style: TextStyle(color: locked ? C.ink : Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
       // Side: a slim strip that folds away.
       Positioned(
@@ -509,10 +558,16 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
         child: Align(
           alignment: Alignment.topCenter,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              icon(_open ? Icons.expand_less_rounded : Icons.tune_rounded, _open ? t('طيّ الأدوات', 'Fold tools') : t('الأدوات', 'Tools'), () => setState(() => _open = !_open)),
-              AnimatedSize(duration: const Duration(milliseconds: 200), child: _open ? Column(children: tools) : const SizedBox()),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                icon(_open ? Icons.expand_less_rounded : Icons.tune_rounded, _open ? t('طيّ الأدوات', 'Fold tools') : t('الأدوات', 'Tools'), () => setState(() => _open = !_open)),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  child: _open ? Column(children: tools) : const SizedBox(),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -521,16 +576,30 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
           left: pad.left + 12,
           right: pad.right + 12,
           bottom: pad.bottom + 12,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (_open && _tool != null && !(_tool == _Tool.turn && locked)) Padding(padding: EdgeInsets.only(bottom: 8, right: b + 10), child: _panel(_tool!)),
-            _bottom(),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_open && _tool != null && !(_tool == _Tool.turn && locked))
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8, right: b + 10),
+                  child: _panel(_tool!),
+                ),
+              _bottom(),
+            ],
+          ),
         ),
     ];
   }
 
   Widget _bottom() {
-    final done = BigButton(key: const Key('finish'), icon: _light ? Icons.check_rounded : Icons.camera_alt_rounded, text: t('أكملت الرسمة', 'I finished'), height: 54, color: const Color(0xFFDB2777), onTap: _finish);
+    final done = BigButton(
+      key: const Key('finish'),
+      icon: _light ? Icons.check_rounded : Icons.camera_alt_rounded,
+      text: t('أكملت الرسمة', 'I finished'),
+      height: 54,
+      color: const Color(0xFFDB2777),
+      onTap: _finish,
+    );
     final s = _step, a = _art;
     if (s == null || a == null) return done;
     final last = s >= _stepCount - 1;
@@ -538,57 +607,111 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
       constraints: const BoxConstraints(maxWidth: 560),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: const Color(0xD9241B40), borderRadius: BorderRadius.circular(28)),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          Expanded(
-            child: Press(
-              onTap: _sayStep,
-              label: t('استمع', 'Listen'),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.volume_up_rounded, color: C.yellow),
-                const SizedBox(width: 8),
-                Flexible(child: Text(library.stepTitle(s >= a.steps.length ? 'color' : a.steps[s].key), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800))),
-              ]),
-            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Press(
+                  onTap: _sayStep,
+                  label: t('استمع', 'Listen'),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.volume_up_rounded, color: C.yellow),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          library.stepTitle(s >= a.steps.length ? 'color' : a.steps[s].key),
+                          style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Text(
+                n('${s + 1} / $_stepCount'),
+                style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 8),
+            ],
           ),
-          Text(n('${s + 1} / $_stepCount'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 8),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: BigButton(text: t('السابق', 'Back'), filled: false, height: 48, onTap: s == 0 ? null : () => _goStep(-1))),
-          const SizedBox(width: 10),
-          Expanded(flex: 2, child: last ? done : BigButton(text: t('الخطوة التالية', 'Next step'), height: 48, onTap: () => _goStep(1))),
-        ]),
-      ]),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: BigButton(text: t('السابق', 'Back'), filled: false, height: 48, onTap: s == 0 ? null : () => _goStep(-1)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: last ? done : BigButton(text: t('الخطوة التالية', 'Next step'), height: 48, onTap: () => _goStep(1)),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _panel(_Tool k) {
-    Widget slider(IconData i, double v, double lo, double hi, String text, ValueChanged<double> f, {Key? key}) => Row(children: [
-          Icon(i, color: C.yellow),
-          Expanded(child: Slider(key: key, value: v.clamp(lo, hi).toDouble(), min: lo, max: hi, onChanged: f)),
-          SizedBox(width: 52, child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-        ]);
-    Widget btn(IconData i, String l, VoidCallback f, {bool on = false}) => Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: RoundIcon(i, label: l, size: 46, active: on, onTap: f));
+    Widget slider(IconData i, double v, double lo, double hi, String text, ValueChanged<double> f, {Key? key}) => Row(
+      children: [
+        Icon(i, color: C.yellow),
+        Expanded(
+          child: Slider(key: key, value: v.clamp(lo, hi).toDouble(), min: lo, max: hi, onChanged: f),
+        ),
+        SizedBox(
+          width: 52,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+    Widget btn(IconData i, String l, VoidCallback f, {bool on = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: RoundIcon(i, label: l, size: 46, active: on, onTap: f),
+    );
     final child = switch (k) {
       _Tool.opacity => slider(Icons.opacity_rounded, _opacity, 0, 1, n('${(_opacity * 100).round()}٪'), (v) => setState(() => _opacity = v), key: const Key('opacity')),
       _Tool.width => slider(Icons.line_weight_rounded, _width, 1, 12, n(_width.round()), (v) => setState(() => _width = v)),
-      _Tool.color => Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+      _Tool.color => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
           for (final c in lineColors)
             Press(
               onTap: () => setState(() => _color = c),
               label: t('لون', 'Colour'),
-              child: Container(width: 40, height: 40, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: _color == c ? C.yellow : Colors.white54, width: _color == c ? 5 : 2))),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: c,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _color == c ? C.yellow : Colors.white54, width: _color == c ? 5 : 2),
+                ),
+              ),
             ),
-        ]),
-      _Tool.turn => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        ],
+      ),
+      _Tool.turn => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
           btn(Icons.rotate_left_rounded, t('يسارًا', 'Left'), () => setState(() => transform = transform.copyWith(rotation: transform.rotation - .2617993878))),
           btn(Icons.rotate_right_rounded, t('يمينًا', 'Right'), () => setState(() => transform = transform.copyWith(rotation: transform.rotation + .2617993878))),
           btn(Icons.swap_horiz_rounded, t('عكس أفقي', 'Flip sideways'), () => setState(() => transform = transform.copyWith(flipH: !transform.flipH)), on: transform.flipH),
           btn(Icons.swap_vert_rounded, t('عكس عمودي', 'Flip upside down'), () => setState(() => transform = transform.copyWith(flipV: !transform.flipV)), on: transform.flipV),
-        ]),
-      _Tool.light => Row(children: [
+        ],
+      ),
+      _Tool.light => Row(
+        children: [
           btn(cam.torch ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded, t('المصباح', 'Torch'), () async {
             if (!await cam.toggleTorch() && mounted) toast(context, t('المصباح غير متوفر على هذا الجهاز', 'This device has no torch'));
           }, on: cam.torch),
@@ -598,9 +721,14 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
           Expanded(
             child: cam.maxExposure > cam.minExposure
                 ? slider(Icons.brightness_6_rounded, cam.exposure, cam.minExposure, cam.maxExposure, n(cam.exposure.toStringAsFixed(1)), cam.setExposure)
-                : Text(t('ضبط الإضاءة غير متوفر', 'Exposure is fixed'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                : Text(
+                    t('ضبط الإضاءة غير متوفر', 'Exposure is fixed'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
           ),
-        ]),
+        ],
+      ),
     };
     return Container(
       constraints: const BoxConstraints(maxWidth: 520),
@@ -619,12 +747,13 @@ class _QuadPainter extends CustomPainter {
     final path = Path()..addPolygon(p, true);
     canvas.drawPath(path, Paint()..color = const Color(0x2238BDF8));
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..strokeJoin = StrokeJoin.round
-          ..color = C.yellow);
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeJoin = StrokeJoin.round
+        ..color = C.yellow,
+    );
   }
 
   @override

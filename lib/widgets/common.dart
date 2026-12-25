@@ -26,25 +26,25 @@ class _PressState extends State<Press> {
   bool _down = false;
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: widget.label,
-        enabled: widget.onTap != null,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
-          onTapCancel: () => setState(() => _down = false),
-          onTapUp: (_) => setState(() => _down = false),
-          onLongPress: widget.onLongPress,
-          onTap: widget.onTap == null
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  sound.fx('pop');
-                  widget.onTap!();
-                },
-          child: AnimatedScale(scale: _down ? .94 : 1, duration: const Duration(milliseconds: 110), curve: Curves.easeOut, child: widget.child),
-        ),
-      );
+    button: true,
+    label: widget.label,
+    enabled: widget.onTap != null,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onLongPress: widget.onLongPress,
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              sound.fx('pop');
+              widget.onTap!();
+            },
+      child: AnimatedScale(scale: _down ? .94 : 1, duration: const Duration(milliseconds: 110), curve: Curves.easeOut, child: widget.child),
+    ),
+  );
 }
 
 class BigButton extends StatelessWidget {
@@ -70,10 +70,20 @@ class BigButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(height / 2),
             border: filled ? null : Border.all(color: color, width: 2),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, color: fg, size: 26), const SizedBox(width: 10)],
-            Flexible(child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 18, height: 1.25))),
-          ]),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, color: fg, size: 26), const SizedBox(width: 10)],
+              Flexible(
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 18, height: 1.25),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -90,23 +100,23 @@ class RoundIcon extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: label,
-        child: Press(
-          label: label,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: active ? color : (dark ? const Color(0xB3241B40) : Colors.white),
-              border: dark ? null : Border.all(color: active ? color : C.line, width: 2),
-            ),
-            child: Icon(icon, size: size * .5, color: onTap == null ? C.soft.withValues(alpha: .4) : (active || dark ? Colors.white : color)),
-          ),
+    message: label,
+    child: Press(
+      label: label,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: active ? color : (dark ? const Color(0xB3241B40) : Colors.white),
+          border: dark ? null : Border.all(color: active ? color : C.line, width: 2),
         ),
-      );
+        child: Icon(icon, size: size * .5, color: onTap == null ? C.soft.withValues(alpha: .4) : (active || dark ? Colors.white : color)),
+      ),
+    ),
+  );
 }
 
 /// Line-art preview of a library drawing, parsed once and cached.
@@ -129,11 +139,16 @@ class _DrawingViewState extends State<DrawingView> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
-        future: _art,
-        builder: (_, s) => s.data == null
-            ? const SizedBox.expand()
-            : RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: TracePainter(art: s.data!, color: widget.color, width: widget.width))),
-      );
+    future: _art,
+    builder: (_, s) => s.data == null
+        ? const SizedBox.expand()
+        : RepaintBoundary(
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: TracePainter(art: s.data!, color: widget.color, width: widget.width),
+            ),
+          ),
+  );
 }
 
 class Stars extends StatelessWidget {
@@ -142,11 +157,12 @@ class Stars extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => Semantics(
-        label: levelTitle(level),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < 4; i++) Icon(Icons.star_rounded, size: size, color: i < level ? const Color(0xFFF5B301) : C.line),
-        ]),
-      );
+    label: levelTitle(level),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [for (var i = 0; i < 4; i++) Icon(Icons.star_rounded, size: size, color: i < level ? const Color(0xFFF5B301) : C.line)],
+    ),
+  );
 }
 
 String levelTitle(int l) => [t('مبتدئ', 'Beginner'), t('سهل', 'Easy'), t('متوسط', 'Medium'), t('فنان صغير', 'Little artist')][l - 1];
@@ -162,38 +178,59 @@ class DrawingCard extends StatelessWidget {
       label: info.ar,
       onTap: onTap,
       child: Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: C.line, width: 2)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: C.line, width: 2),
+        ),
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-        child: Column(children: [
-          Expanded(
-            child: Stack(children: [
-              Positioned.fill(child: Padding(padding: const EdgeInsets.all(8), child: DrawingView(info, color: locked ? C.line : C.ink))),
-              if (locked)
-                Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.lock_rounded, color: C.purple, size: 34),
-                    Text(t('بعد ${drawings(info.unlock!)}', 'After ${info.unlock} drawings'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  ]),
-                ),
-              if (done) const PositionedDirectional(top: 0, start: 0, child: Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 26)),
-              PositionedDirectional(
-                top: -4,
-                end: -4,
-                child: IconButton(
-                  tooltip: t('المفضلة', 'Favourite'),
-                  onPressed: () {
-                    sound.fx('pop');
-                    store.toggleFavorite(info.id);
-                  },
-                  icon: Icon(store.favorites.contains(info.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: C.pink, size: 26),
-                ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: DrawingView(info, color: locked ? C.line : C.ink),
+                    ),
+                  ),
+                  if (locked)
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.lock_rounded, color: C.purple, size: 34),
+                          Text(t('بعد ${drawings(info.unlock!)}', 'After ${info.unlock} drawings'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                  if (done) const PositionedDirectional(top: 0, start: 0, child: Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 26)),
+                  PositionedDirectional(
+                    top: -4,
+                    end: -4,
+                    child: IconButton(
+                      tooltip: t('المفضلة', 'Favourite'),
+                      onPressed: () {
+                        sound.fx('pop');
+                        store.toggleFavorite(info.id);
+                      },
+                      icon: Icon(store.favorites.contains(info.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: C.pink, size: 26),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-          ),
-          Text(t(info.ar, info.en), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-          const SizedBox(height: 2),
-          Stars(info.level),
-        ]),
+            ),
+            Text(
+              t(info.ar, info.en),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const SizedBox(height: 2),
+            Stars(info.level),
+          ],
+        ),
       ),
     );
   }
@@ -242,13 +279,16 @@ class _DimaState extends State<Dima> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, child) {
-          final v = Curves.easeInOut.transform(_c.value);
-          return Transform.translate(offset: Offset(0, -v * widget.height * .025), child: Transform.rotate(angle: (v - .5) * .035, alignment: Alignment.bottomCenter, child: child));
-        },
-        child: Image.asset('assets/images/dima_${_shut ? 'blink' : widget.pose}.png', height: widget.height, excludeFromSemantics: true, gaplessPlayback: true),
+    animation: _c,
+    builder: (_, child) {
+      final v = Curves.easeInOut.transform(_c.value);
+      return Transform.translate(
+        offset: Offset(0, -v * widget.height * .025),
+        child: Transform.rotate(angle: (v - .5) * .035, alignment: Alignment.bottomCenter, child: child),
       );
+    },
+    child: Image.asset('assets/images/dima_${_shut ? 'blink' : widget.pose}.png', height: widget.height, excludeFromSemantics: true, gaplessPlayback: true),
+  );
 }
 
 /// Burst of paper stars and dots for finished drawings.
@@ -268,7 +308,12 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(child: AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(size: Size.infinite, painter: _ConfettiPainter(_c.value, _seed))));
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => CustomPaint(size: Size.infinite, painter: _ConfettiPainter(_c.value, _seed)),
+    ),
+  );
 }
 
 class _ConfettiPainter extends CustomPainter {
@@ -310,13 +355,22 @@ class _ConfettiPainter extends CustomPainter {
 
 void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text, textAlign: TextAlign.center), duration: const Duration(milliseconds: 2200)));
+  ..showSnackBar(
+    SnackBar(
+      content: Text(text, textAlign: TextAlign.center),
+      duration: const Duration(milliseconds: 2200),
+    ),
+  );
 
 Future<bool> confirm(BuildContext context, String title, String body, String yes, {Color color = C.deep}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         content: Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, height: 1.5)),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
@@ -363,33 +417,44 @@ class _GateState extends State<_Gate> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(t('لوليّ الأمر فقط', 'Parents only'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(t('للمتابعة، اكتب ناتج العملية:', 'To continue, type the answer:'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-          const SizedBox(height: 10),
-          Text(n('${widget.a} × ${widget.b} = ؟'), textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _c,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            onSubmitted: (_) => _check(),
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: C.cream,
-              errorText: _wrong ? t('الناتج غير صحيح، حاول مرة أخرى', 'Not quite, try again') : null,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-            ),
+    title: Text(
+      t('لوليّ الأمر فقط', 'Parents only'),
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontWeight: FontWeight.w800),
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(t('للمتابعة، اكتب ناتج العملية:', 'To continue, type the answer:'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+        const SizedBox(height: 10),
+        Text(
+          n('${widget.a} × ${widget.b} = ؟'),
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _c,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          onSubmitted: (_) => _check(),
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: C.cream,
+            errorText: _wrong ? t('الناتج غير صحيح، حاول مرة أخرى', 'Not quite, try again') : null,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
           ),
-        ]),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          BigButton(text: t('رجوع', 'Back'), filled: false, height: 48, onTap: () => Navigator.pop(context, false)),
-          BigButton(text: t('متابعة', 'Continue'), height: 48, onTap: _check),
-        ],
-      );
+        ),
+      ],
+    ),
+    actionsAlignment: MainAxisAlignment.center,
+    actions: [
+      BigButton(text: t('رجوع', 'Back'), filled: false, height: 48, onTap: () => Navigator.pop(context, false)),
+      BigButton(text: t('متابعة', 'Continue'), height: 48, onTap: _check),
+    ],
+  );
 }
 
 /// Keeps a page readable on tablets.
@@ -401,9 +466,17 @@ class AppPage extends StatelessWidget {
   final double maxWidth;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title), actions: actions),
-        body: SafeArea(top: false, child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child))),
-      );
+    appBar: AppBar(title: Text(title), actions: actions),
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 class Panel extends StatelessWidget {
@@ -413,9 +486,14 @@ class Panel extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) => Container(
-      padding: padding,
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(26), border: color == Colors.white ? Border.all(color: C.line, width: 2) : null),
-      child: child);
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(26),
+      border: color == Colors.white ? Border.all(color: C.line, width: 2) : null,
+    ),
+    child: child,
+  );
 }
 
 class Empty extends StatelessWidget {
@@ -425,25 +503,35 @@ class Empty extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Dima(pose: pose, height: 170),
-            const SizedBox(height: 14),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.5)),
-            if (action != null) ...[const SizedBox(height: 18), BigButton(text: action!, onTap: onTap)],
-          ]),
-        ),
-      );
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Dima(pose: pose, height: 170),
+          const SizedBox(height: 14),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.5),
+          ),
+          if (action != null) ...[const SizedBox(height: 18), BigButton(text: action!, onTap: onTap)],
+        ],
+      ),
+    ),
+  );
 }
 
 Route<T> go<T>(Widget page) => PageRouteBuilder<T>(
-      pageBuilder: (_, _, _) => page,
-      transitionDuration: const Duration(milliseconds: 280),
-      transitionsBuilder: (_, a, _, child) {
-        final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
-        return FadeTransition(opacity: c, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(c), child: child));
-      },
+  pageBuilder: (_, _, _) => page,
+  transitionDuration: const Duration(milliseconds: 280),
+  transitionsBuilder: (_, a, _, child) {
+    final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: c,
+      child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(c), child: child),
     );
+  },
+);
 
 const drawingGrid = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 216, crossAxisSpacing: 12, mainAxisSpacing: 12);

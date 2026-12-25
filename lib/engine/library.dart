@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-
 import 'package:flutter/services.dart';
 
 import '../core/i18n.dart';
@@ -63,7 +62,12 @@ class Library {
     return null;
   }
 
-  List<DrawingInfo> inCategory(String c) => c == 'custom' ? store.custom : [for (final d in all) if (d.cat == c) d];
+  List<DrawingInfo> inCategory(String c) => c == 'custom'
+      ? store.custom
+      : [
+          for (final d in all)
+            if (d.cat == c) d,
+        ];
 
   Category category(String id) => categories.firstWhere((c) => c.id == id, orElse: () => customCategory);
 
@@ -83,10 +87,16 @@ class Library {
     return f;
   }
 
+  /// Drops parsed drawings, for example under memory pressure.
+  void trim() => _cache.clear();
+
   List<DrawingInfo> search(String q) {
     final k = _fold(q);
     if (k.isEmpty) return all;
-    return [for (final d in all) if (_fold(d.ar).contains(k) || d.en.toLowerCase().contains(k)) d];
+    return [
+      for (final d in all)
+        if (_fold(d.ar).contains(k) || d.en.toLowerCase().contains(k)) d,
+    ];
   }
 
   static String _fold(String s) => s.trim().toLowerCase().replaceAll(RegExp('[\u064B-\u0652]'), '').replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي');
@@ -94,7 +104,10 @@ class Library {
   /// The same drawing for everyone on a given day; never a locked one.
   DrawingInfo daily([DateTime? day]) {
     final d = day ?? DateTime.now();
-    final pool = [for (final x in all) if (x.unlock == null && !const {'arabic', 'english', 'numbers', 'shapes'}.contains(x.cat)) x];
+    final pool = [
+      for (final x in all)
+        if (x.unlock == null && !const {'arabic', 'english', 'numbers', 'shapes'}.contains(x.cat)) x,
+    ];
     final k = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(2026)).inDays;
     return pool[(k * 137) % pool.length];
   }

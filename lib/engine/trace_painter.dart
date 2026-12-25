@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-
 import 'package:flutter/rendering.dart';
 
 import 'drawing.dart';
@@ -59,12 +58,13 @@ class TracePainter extends CustomPainter {
         }
       }
       canvas.drawPath(
-          strokes,
-          p
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = now ? width * 1.35 : width
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round);
+        strokes,
+        p
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = now ? width * 1.35 : width
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
       if (!now || progress > .9) canvas.drawPath(s.fills, p..style = PaintingStyle.fill);
     }
     if (layered) canvas.restore();
@@ -73,7 +73,15 @@ class TracePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TracePainter o) =>
-      o.art != art || o.color != color || o.width != width || o.opacity != opacity || o.step != step || o.progress != progress || o.highlight != highlight || !_same(o.matrix, matrix) || !_same(o.plane, plane);
+      o.art != art ||
+      o.color != color ||
+      o.width != width ||
+      o.opacity != opacity ||
+      o.step != step ||
+      o.progress != progress ||
+      o.highlight != highlight ||
+      !_same(o.matrix, matrix) ||
+      !_same(o.plane, plane);
 
   static bool _same(Float64List? a, Float64List? b) {
     if (identical(a, b)) return true;

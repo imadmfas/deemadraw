@@ -192,7 +192,8 @@ class D:
                 out.append([st, 'f', g])
         out = [o for o in out if not o[2].is_empty]
         # Fit to the page with an 18 unit margin so nothing is ever clipped.
-        b = unary_union([o[2].envelope for o in out]).bounds
+        bs = [o[2].bounds for o in out]
+        b = min(x[0] for x in bs), min(x[1] for x in bs), max(x[2] for x in bs), max(x[3] for x in bs)
         k = 364 / max(b[2] - b[0], b[3] - b[1])
         m = [k, 0, 0, k, 200 - k * (b[0] + b[2]) / 2, 200 - k * (b[1] + b[3]) / 2]
         return [[a, c, A.affine_transform(g, m)] for a, c, g in out]

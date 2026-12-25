@@ -7,13 +7,7 @@ import 'homography.dart';
 /// Where the drawing sits. Offsets are fractions of the area's shorter side,
 /// so the placement survives rotation and different screen sizes.
 class TraceTransform {
-  const TraceTransform({
-    this.offset = Offset.zero,
-    this.scale = 1,
-    this.rotation = 0,
-    this.flipH = false,
-    this.flipV = false,
-  });
+  const TraceTransform({this.offset = Offset.zero, this.scale = 1, this.rotation = 0, this.flipH = false, this.flipV = false});
   final Offset offset;
   final double scale, rotation;
   final bool flipH, flipV;
@@ -22,22 +16,16 @@ class TraceTransform {
   static const fit = .86;
 
   TraceTransform copyWith({Offset? offset, double? scale, double? rotation, bool? flipH, bool? flipV}) => TraceTransform(
-        offset: offset ?? this.offset,
-        scale: (scale ?? this.scale).clamp(minScale, maxScale).toDouble(),
-        rotation: rotation ?? this.rotation,
-        flipH: flipH ?? this.flipH,
-        flipV: flipV ?? this.flipV,
-      );
+    offset: offset ?? this.offset,
+    scale: (scale ?? this.scale).clamp(minScale, maxScale).toDouble(),
+    rotation: rotation ?? this.rotation,
+    flipH: flipH ?? this.flipH,
+    flipV: flipV ?? this.flipV,
+  );
 
   /// Applies a two-finger gesture so the drawing stays under the fingers.
   /// [focal] and [delta] are in area pixels, with [area] the area size.
-  TraceTransform gesture({
-    required Size area,
-    required Offset startFocal,
-    required Offset focal,
-    double scaleBy = 1,
-    double rotateBy = 0,
-  }) {
+  TraceTransform gesture({required Size area, required Offset startFocal, required Offset focal, double scaleBy = 1, double rotateBy = 0}) {
     final s = area.shortestSide;
     final c = area.center(Offset.zero);
     final next = (scale * scaleBy).clamp(minScale, maxScale).toDouble();
