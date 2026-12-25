@@ -25,7 +25,7 @@ const _bars = SystemUiOverlayStyle(
   statusBarColor: Color(0x00000000),
   statusBarIconBrightness: Brightness.dark,
   statusBarBrightness: Brightness.light,
-  systemNavigationBarColor: Color(0x00000000),
+  systemNavigationBarColor: C.cream,
   systemNavigationBarIconBrightness: Brightness.dark,
   systemNavigationBarContrastEnforced: false,
   systemStatusBarContrastEnforced: false,

@@ -551,26 +551,27 @@ class CameraScreenState extends State<CameraScreen> with DrawingSession {
         ),
       ),
       // Side: a slim strip that folds away.
-      Positioned(
-        right: pad.right + 8,
-        top: pad.top + b + 24,
-        bottom: pad.bottom + (_editing ? 100 : (_step == null ? 84 : 148)),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                icon(_open ? Icons.expand_less_rounded : Icons.tune_rounded, _open ? t('طيّ الأدوات', 'Fold tools') : t('الأدوات', 'Tools'), () => setState(() => _open = !_open)),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  child: _open ? Column(children: tools) : const SizedBox(),
-                ),
-              ],
+      if (!_editing)
+        Positioned(
+          right: pad.right + 8,
+          top: pad.top + b + 24,
+          bottom: pad.bottom + (_step == null ? 84 : 148),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon(_open ? Icons.expand_less_rounded : Icons.tune_rounded, _open ? t('طيّ الأدوات', 'Fold tools') : t('الأدوات', 'Tools'), () => setState(() => _open = !_open)),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    child: _open ? Column(children: tools) : const SizedBox(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       if (!_editing)
         Positioned(
           left: pad.left + 12,
