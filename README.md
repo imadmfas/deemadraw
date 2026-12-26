@@ -87,7 +87,11 @@ keyPassword=...
 
 ## نسخة الويب (آيباد وآيفون دون تثبيت)
 
-الرابط: https://imadmfas.github.io/deemadraw/ وتُحدَّث بالأمر `sh tool/publish_web.sh`.
+الرابط: https://dima.murshiduk.com/ وتُحدَّث بالأمر `sh tool/publish_web.sh`.
+
+صفحة تحميل أندرويد للأصدقاء: https://dima.murshiduk.com/apk/
+
+للنشر الموقَّع بالمفتاح الدائم: أضف السر `KEYSTORE_PASSWORD` (20 حرفًا فأكثر) في إعدادات المستودع، ثم شغّل **Actions ← Signed release ← Run workflow**.
 
 تعمل عليها كل الوظائف عدا التتبع المستمر للورقة أثناء حركة الجهاز: يُكتشف موضع الورقة بضغطة زر.
 

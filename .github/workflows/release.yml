@@ -1,0 +1,81 @@
+name: Signed release
+
+# Run from the Actions tab. Signs with the permanent key, publishes a GitHub
+# Release (APK + AAB for Google Play) and updates dima.murshiduk.com/apk/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The key is made once, here, and kept in the repository only in encrypted
+      # form. Its password is the KEYSTORE_PASSWORD secret.
+      - name: Prepare the signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ "${#KEYSTORE_PASSWORD}" -lt 20 ]; then
+            echo "::error::أضف السر KEYSTORE_PASSWORD (20 حرفًا فأكثر) من Settings ← Secrets and variables ← Actions، ثم أعد التشغيل."
+            exit 1
+          fi
+          ENC=android/dima.jks.enc
+          if [ ! -f "$ENC" ]; then
+            keytool -genkeypair -keystore android/dima.jks -alias dima -keyalg RSA -keysize 4096 -validity 36500 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+              -dname "CN=Imad Mohammed Farhan Aldulaimi, O=DIMA Draw, L=Fallujah, C=IQ"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in android/dima.jks -out "$ENC" -pass env:KEYSTORE_PASSWORD
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$ENC"
+            git commit -m "Add the encrypted signing key [skip ci]"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$ENC" -out android/dima.jks -pass env:KEYSTORE_PASSWORD
+          fi
+          printf 'storeFile=dima.jks\nstorePassword=%s\nkeyAlias=dima\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.4, cache: true }
+      - run: flutter test
+      - name: Build
+        run: |
+          N=$((GITHUB_RUN_NUMBER + 1))
+          flutter build apk --release --build-number=$N --target-platform android-arm,android-arm64
+          flutter build appbundle --release --build-number=$N
+          mkdir release
+          cp build/app/outputs/flutter-apk/app-release.apk release/DIMA-Draw.apk
+          cp build/app/outputs/bundle/release/app-release.aab release/DIMA-Draw.aab
+          echo "TAG=v$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)-$N" >> "$GITHUB_ENV"
+      - name: Remove the unencrypted key
+        if: always()
+        run: rm -f android/dima.jks android/key.properties
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: ديمة ترسم ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          files: release/*
+          make_latest: true
+      - name: Update the download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 -b gh-pages "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" site
+          cp release/DIMA-Draw.apk site/apk/DIMA-Draw.apk
+          cd site && rm -rf .git && git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "APK $TAG"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" gh-pages
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
