@@ -187,7 +187,7 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
   void commit(ui.Image? next) {
     setState(() {
       undo.add(paint);
-      if (undo.length > 20) undo.removeAt(0)?.dispose();
+      if (undo.length > (kIsWeb ? 10 : 20)) undo.removeAt(0)?.dispose();
       for (final r in redo) {
         r?.dispose();
       }

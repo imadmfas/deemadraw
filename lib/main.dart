@@ -78,7 +78,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..forward();
-  bool _failed = false;
+  bool _failed = false, _ready = false;
 
   @override
   void initState() {
@@ -86,11 +86,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     _load();
   }
 
+  void _enter() => unawaited(Navigator.pushReplacement(context, go(const HomeShell())));
+
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
       await Future.wait([store.open(), library.load(), Future<void>.delayed(const Duration(milliseconds: 1700))]);
-      if (mounted) unawaited(Navigator.pushReplacement(context, go(const HomeShell())));
+      if (!mounted) return;
+      // Browsers allow sound only after a tap, so the web version asks for one.
+      kIsWeb ? setState(() => _ready = true) : _enter();
     } catch (e, s) {
       debugPrint('startup: $e\n$s');
       if (mounted) setState(() => _failed = true);
@@ -145,6 +149,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 opacity: part(.6, 1, Curves.easeOut),
                 child: Text(t('خيالك على الورق', 'Your imagination on paper'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
               ),
+              if (kIsWeb) ...[
+                const SizedBox(height: 26),
+                SizedBox(
+                  height: 64,
+                  child: _ready
+                      ? BigButton(icon: Icons.play_arrow_rounded, text: t('يلا نبدأ', "Let's start"), color: const Color(0xFFDB2777), height: 64, onTap: _enter)
+                      : _failed
+                      ? null
+                      : const Center(child: CircularProgressIndicator()),
+                ),
+              ],
               if (_failed) ...[
                 const SizedBox(height: 20),
                 Text(t('تعذر فتح بيانات التطبيق', 'Could not open the app data')),

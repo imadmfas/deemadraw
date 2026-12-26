@@ -62,7 +62,12 @@ class PaperCamera extends ChangeNotifier {
           problem = CameraProblem.missing;
           return;
         }
-        final cam = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cams.first);
+        final back = [
+          for (final c in cams)
+            if (c.lensDirection == CameraLensDirection.back) c,
+        ];
+        // Ultra-wide lenses bend straight paper edges; use them only if alone.
+        final cam = back.firstWhere((c) => !c.name.toLowerCase().contains('ultra'), orElse: () => back.isEmpty ? cams.first : back.first);
         c = CameraController(
           cam,
           hd ? ResolutionPreset.veryHigh : ResolutionPreset.high,
