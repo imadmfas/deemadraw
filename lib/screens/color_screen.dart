@@ -52,19 +52,73 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
   bool _busy = false, _dirty = false, _stylus = false;
   int? _pointer;
 
+  /// A drawing's paint is kept as the child works, so nothing is ever lost.
+  bool get _keeps => widget.info != null;
+  bool _unsaved = false;
+  Timer? _later;
+  Future<void> _saving = Future.value();
+  late final AppLifecycleListener _hide;
+
   @override
   void initState() {
     super.initState();
     final i = widget.info;
     if (i != null) {
+      brush = Brush.fill;
       library.art(i).then((a) {
         if (mounted) setState(() => _art = a);
       });
+      _resume(i);
     }
+    _hide = AppLifecycleListener(onHide: _keep);
+  }
+
+  Future<void> _resume(DrawingInfo i) async {
+    if (!store.colored.containsKey(i.id)) {
+      sound.say('color');
+      return;
+    }
+    _busy = true;
+    try {
+      final png = await store.coloring(i.id);
+      if (png == null) return;
+      final codec = await ui.instantiateImageCodec(png);
+      final im = (await codec.getNextFrame()).image;
+      codec.dispose();
+      mounted ? paint = im : im.dispose();
+    } catch (e) {
+      debugPrint('resume colouring: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _changed() {
+    _dirty = _unsaved = true;
+    _later?.cancel();
+    if (_keeps) _later = Timer(const Duration(milliseconds: 1500), _keep);
+  }
+
+  void _keep() {
+    _later?.cancel();
+    if (!_keeps || !_unsaved) return;
+    _unsaved = false;
+    final id = widget.info!.id, im = paint?.clone();
+    _saving = _saving.then((_) async {
+      try {
+        await store.saveColoring(id, im == null ? null : (await im.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+      } catch (e) {
+        debugPrint('keep colouring: $e');
+      } finally {
+        im?.dispose();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _keep();
+    _hide.dispose();
     for (final im in {paint, ...undo, ...redo}) {
       im?.dispose();
     }
@@ -193,17 +247,19 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
       }
       redo.clear();
       paint = next;
-      _dirty = true;
+      _changed();
     });
   }
 
   void _undo() => setState(() {
     redo.add(paint);
     paint = undo.removeLast();
+    _changed();
   });
   void _redo() => setState(() {
     undo.add(paint);
     paint = redo.removeLast();
+    _changed();
   });
 
   Future<ui.Image> flatten({int size = 1200}) async {
@@ -227,9 +283,18 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
       final flat = await flatten(size: half);
       final data = (await flat.toByteData())!.buffer.asUint8List();
       flat.dispose();
+      Uint8List? lines;
+      if (_art != null) {
+        final r = ui.PictureRecorder();
+        TracePainter(art: _art!, width: 4).paint(Canvas(r), const Size(600, 600));
+        final p = r.endRecording(), im = await p.toImage(half, half);
+        p.dispose();
+        lines = (await im.toByteData())!.buffer.asUint8List();
+        im.dispose();
+      }
       final v = color.toARGB32();
       final abgr = 0xFF000000 | (v & 0xFF) << 16 | (v & 0xFF00) | (v >> 16 & 0xFF);
-      final out = await compute(floodFill, FillJob(data, half, half, at.dx ~/ 2, at.dy ~/ 2, abgr));
+      final out = await compute(floodFill, FillJob(data, half, half, at.dx ~/ 2, at.dy ~/ 2, abgr, lines: lines));
       if (out == null || !mounted) return;
       final done = Completer<ui.Image>();
       ui.decodeImageFromPixels(out, half, half, ui.PixelFormat.rgba8888, done.complete);
@@ -273,7 +338,7 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
   // ---- UI --------------------------------------------------------------------
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !_dirty,
+    canPop: _keeps || !_dirty,
     onPopInvokedWithResult: (did, _) async {
       if (did) return;
       final leave = await confirm(
@@ -322,7 +387,7 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
                       SizedBox(
                         width: math.min(320, box.maxWidth * .4),
                         child: Center(
-                          child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: _tools()),
+                          child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: _tools(box.maxHeight > 560)),
                         ),
                       ),
                     ],
@@ -330,7 +395,7 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
                 : Column(
                     children: [
                       Expanded(child: board),
-                      Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _tools()),
+                      Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: _tools(box.maxWidth > 560)),
                     ],
                   );
           },
@@ -374,7 +439,8 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
     ),
   );
 
-  Widget _tools() {
+  Widget _tools(bool roomy) {
+    final dot = roomy ? 60.0 : 36.0;
     Widget b(Brush x, IconData i, String l) => RoundIcon(i, label: l, active: brush == x, size: 50, onTap: () => setState(() => brush = x));
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -403,30 +469,34 @@ class ColorScreenState extends State<ColorScreen> with DrawingSession {
           )
         else
           const SizedBox(height: 10),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            for (final c in paintColors)
-              Press(
-                label: t('لون', 'Colour'),
-                onTap: () => setState(() {
-                  color = c;
-                  if (brush == Brush.eraser) brush = Brush.marker;
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: c,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: color == c ? C.deep : C.line, width: color == c ? 4 : 2),
+        // Even rows of eight, or of four beside the page.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 8 * (dot + 7)),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final c in paintColors)
+                Press(
+                  label: t('لون', 'Colour'),
+                  onTap: () => setState(() {
+                    color = c;
+                    if (brush == Brush.eraser) brush = Brush.marker;
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    width: dot,
+                    height: dot,
+                    decoration: BoxDecoration(
+                      color: c,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: color == c ? C.deep : C.line, width: color == c ? 4 : 2),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );

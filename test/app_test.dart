@@ -37,6 +37,15 @@ Future<void> show(WidgetTester t, Widget w, {Size size = const Size(390, 844)}) 
   await settle(t);
 }
 
+/// Each hop of a save or load needs a real delay and then a frame.
+Future<void> until(WidgetTester t, bool Function() ok, String why) async {
+  for (var i = 0; i < 60 && !ok(); i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  expect(ok(), isTrue, reason: why);
+}
+
 /// Tears the tree down so periodic timers end inside the test.
 Future<void> close(WidgetTester t) async {
   await t.pumpWidget(const SizedBox());
@@ -157,7 +166,14 @@ void main() {
             ..badges = badges.take(2).toList()
             ..unlocked = [d];
           for (final w in <Widget>[
-            const SplashScreen(), const HomeShell(), const Scaffold(body: LibraryTab()), CategoryScreen(categories[9]), DetailScreen(d), DetailScreen(simple), //
+            const SplashScreen(),
+            const HomeShell(),
+            const Scaffold(body: LibraryTab()),
+            CategoryScreen(categories[9]),
+            const ColoringScreen(),
+            CategoryScreen(categories[9], color: true),
+            DetailScreen(d),
+            DetailScreen(simple), //
             TutorialScreen(d), ColorScreen(info: d), const ColorScreen(), const PhotoScreen(), const BadgesScreen(), const CertificateScreen(), const SettingsScreen(),
             const ParentScreen(), ArtworkScreen(item), Scaffold(body: AlbumTab(onBrowse: () {})), Scaffold(body: FavoritesTab(onBrowse: () {})), CameraScreen(d, steps: true),
             Scaffold(body: SingleChildScrollView(child: RewardView(reward))), FinishScreen(info: simple),
@@ -255,6 +271,9 @@ void main() {
     await show(t, ColorScreen(info: library.byId('circle')!));
     final s = t.state<ColorScreenState>(find.byType(ColorScreen));
     final r = t.getRect(find.byKey(const Key('board')));
+    expect(s.brush, Brush.fill);
+    await t.tap(find.byTooltip('قلم تلوين'));
+    await t.pump();
     await t.dragFrom(r.center, const Offset(60, 30));
     await t.pump();
     expect(s.paint, isNotNull);
@@ -286,6 +305,31 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await settle(t);
     expect(store.album.length, before + 1);
+    // A write still pending when the test ends would block the box for good.
+    await until(t, () => store.colored.containsKey('circle'), 'paint kept');
+    await settle(t);
+
+    // Coming back later brings the paint back; clearing it forgets it.
+    await show(t, ColorScreen(info: library.byId('circle')!));
+    await until(t, () => t.state<ColorScreenState>(find.byType(ColorScreen)).paint != null, 'paint comes back');
+    await t.tap(find.byTooltip('مسح الكل'));
+    await until(t, () => !store.colored.containsKey('circle'), 'cleared');
+    await close(t);
+  });
+
+  testWidgets('colouring opens every drawing, locked ones too', (t) async {
+    final locked = library.all.firstWhere((d) => store.isLocked(d));
+    await show(
+      t,
+      Builder(
+        builder: (c) => Scaffold(
+          body: TextButton(onPressed: () => openDrawing(c, locked, color: true), child: const Text('x')),
+        ),
+      ),
+    );
+    await t.tap(find.text('x'));
+    await settle(t);
+    expect(find.byType(ColorScreen), findsOneWidget);
     await close(t);
   });
 

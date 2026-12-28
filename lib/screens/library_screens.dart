@@ -10,7 +10,11 @@ import 'camera_screen.dart';
 import 'color_screen.dart';
 import 'tutorial_screen.dart';
 
-void openDrawing(BuildContext context, DrawingInfo d, {bool daily = false}) {
+void openDrawing(BuildContext context, DrawingInfo d, {bool daily = false, bool color = false}) {
+  if (color) {
+    Navigator.push(context, go(ColorScreen(info: d)));
+    return;
+  }
   if (store.isLocked(d)) {
     final left = d.unlock! - store.total;
     toast(context, t('باقي ${drawings(left)} حتى تنفتح هذه الرسمة', '$left more drawings to unlock this one'));
@@ -20,14 +24,15 @@ void openDrawing(BuildContext context, DrawingInfo d, {bool daily = false}) {
 }
 
 class CategoryTile extends StatelessWidget {
-  const CategoryTile(this.c, {super.key});
+  const CategoryTile(this.c, {super.key, this.color = false});
   final Category c;
+  final bool color;
   @override
   Widget build(BuildContext context) {
     final list = library.inCategory(c.id), cover = c.cover.isEmpty ? (list.isEmpty ? null : list.first) : library.byId(c.cover);
     return Press(
       label: c.name,
-      onTap: () => Navigator.push(context, go(CategoryScreen(c))),
+      onTap: () => Navigator.push(context, go(CategoryScreen(c, color: color))),
       child: Container(
         decoration: BoxDecoration(color: c.color, borderRadius: BorderRadius.circular(28)),
         padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
@@ -55,9 +60,17 @@ class CategoryTile extends StatelessWidget {
 
 const categoryGrid = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: 196, crossAxisSpacing: 12, mainAxisSpacing: 12);
 
+/// Every drawing in the library, ready to be coloured on the screen.
+class ColoringScreen extends StatelessWidget {
+  const ColoringScreen({super.key});
+  @override
+  Widget build(BuildContext context) => AppPage(title: t('نلوّن على الشاشة', 'Colour on screen'), child: const LibraryTab(color: true));
+}
+
 /// Library tab: search, level filter, and all sections.
 class LibraryTab extends StatefulWidget {
-  const LibraryTab({super.key});
+  const LibraryTab({super.key, this.color = false});
+  final bool color;
   @override
   State<LibraryTab> createState() => _LibraryTabState();
 }
@@ -122,20 +135,65 @@ class _LibraryTabState extends State<LibraryTab> {
             sliver: SliverGrid.builder(
               gridDelegate: drawingGrid,
               itemCount: found.length,
-              itemBuilder: (c, i) => DrawingCard(found[i], onTap: () => openDrawing(c, found[i])),
+              itemBuilder: (c, i) => DrawingCard(
+                found[i],
+                color: widget.color,
+                onTap: () => openDrawing(c, found[i], color: widget.color),
+              ),
             ),
           )
-        else
+        else ...[
+          if (widget.color) const SliverToBoxAdapter(child: _MyColored()),
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
               gridDelegate: categoryGrid,
-              delegate: SliverChildListDelegate([if (store.custom.isNotEmpty) const CategoryTile(customCategory), for (final c in categories) CategoryTile(c)]),
+              delegate: SliverChildListDelegate([
+                if (store.custom.isNotEmpty) CategoryTile(customCategory, color: widget.color),
+                for (final c in categories) CategoryTile(c, color: widget.color),
+              ]),
             ),
           ),
+        ],
       ],
     );
   }
+}
+
+/// What the child has coloured, newest first, to carry on with.
+class _MyColored extends StatelessWidget {
+  const _MyColored();
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final ids = store.colored.keys.toList()..sort((a, b) => store.colored[b]!.compareTo(store.colored[a]!));
+      final list = [for (final id in ids) ?library.byId(id)];
+      if (list.isEmpty) return const SizedBox();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Text(t('رسومات لوّنتها', 'Coloured so far'), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          ),
+          SizedBox(
+            height: 206,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (c, i) => SizedBox(
+                width: 170,
+                child: DrawingCard(list[i], key: ValueKey(list[i].id), color: true, onTap: () => openDrawing(c, list[i], color: true)),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class LevelFilter extends StatelessWidget {
@@ -161,9 +219,15 @@ class LevelFilter extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: value == i ? C.deep : C.line, width: 2),
                 ),
-                child: Text(
-                  i == 0 ? t('الكل', 'All') : '${levelTitle(i)} ${'★' * i}',
-                  style: TextStyle(color: value == i ? Colors.white : C.ink, fontWeight: FontWeight.w700),
+                child: Row(
+                  children: [
+                    Text(
+                      i == 0 ? t('الكل', 'All') : levelTitle(i),
+                      style: TextStyle(color: value == i ? Colors.white : C.ink, fontWeight: FontWeight.w700),
+                    ),
+                    if (i > 0) const SizedBox(width: 5),
+                    for (var k = 0; k < i; k++) Icon(Icons.star_rounded, size: 16, color: value == i ? Colors.white : const Color(0xFFF5B301)),
+                  ],
                 ),
               ),
             ),
@@ -174,8 +238,9 @@ class LevelFilter extends StatelessWidget {
 }
 
 class CategoryScreen extends StatefulWidget {
-  const CategoryScreen(this.c, {super.key});
+  const CategoryScreen(this.c, {super.key, this.color = false});
   final Category c;
+  final bool color;
   @override
   State<CategoryScreen> createState() => _CategoryScreenState();
 }
@@ -208,7 +273,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 sliver: SliverGrid.builder(
                   gridDelegate: drawingGrid,
                   itemCount: sorted.length,
-                  itemBuilder: (c, i) => DrawingCard(sorted[i], onTap: () => openDrawing(c, sorted[i])),
+                  itemBuilder: (c, i) => DrawingCard(
+                    sorted[i],
+                    color: widget.color,
+                    onTap: () => openDrawing(c, sorted[i], color: widget.color),
+                  ),
                 ),
               ),
           ],
@@ -287,31 +356,24 @@ class DetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           BigButton(
+            icon: Icons.palette_rounded,
+            text: t('ألوّنها على الشاشة', 'Colour it on screen'),
+            color: const Color(0xFF0F766E),
+            height: 66,
+            onTap: () => Navigator.push(context, go(ColorScreen(info: d))),
+          ),
+          const SizedBox(height: 10),
+          BigButton(
             icon: Icons.format_list_numbered_rounded,
             text: t('خطوة بخطوة مع الكاميرا', 'Step by step with the camera'),
             onTap: () => Navigator.push(context, go(CameraScreen(d, steps: true, daily: daily))),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: BigButton(
-                  icon: Icons.school_rounded,
-                  text: t('علّمني أولًا', 'Teach me first'),
-                  filled: false,
-                  onTap: () => Navigator.push(context, go(TutorialScreen(d, daily: daily))),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: BigButton(
-                  icon: Icons.brush_rounded,
-                  text: t('ألوّنها هنا', 'Colour it here'),
-                  filled: false,
-                  onTap: () => Navigator.push(context, go(ColorScreen(info: d))),
-                ),
-              ),
-            ],
+          BigButton(
+            icon: Icons.school_rounded,
+            text: t('علّمني أولًا', 'Teach me first'),
+            filled: false,
+            onTap: () => Navigator.push(context, go(TutorialScreen(d, daily: daily))),
           ),
         ],
       );
@@ -388,7 +450,11 @@ class FavoritesTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final list = [for (final id in store.favorites) ?library.byId(id)];
     if (list.isEmpty) {
-      return Empty(text: t('اضغط على القلب في أي رسمة تحبها، وستجدها هنا.', 'Tap the heart on any drawing you love and find it here.'), action: t('إلى المكتبة', 'Open the library'), onTap: onBrowse);
+      return Empty(
+        text: t('اضغط على القلب في أي رسمة تحبها، وستجدها هنا.', 'Tap the heart on any drawing you love and find it here.'),
+        action: t('إلى المكتبة', 'Open the library'),
+        onTap: onBrowse,
+      );
     }
     return GridView.builder(
       padding: const EdgeInsets.all(16),

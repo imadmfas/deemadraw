@@ -167,13 +167,51 @@ class Stars extends StatelessWidget {
 
 String levelTitle(int l) => [t('مبتدئ', 'Beginner'), t('سهل', 'Easy'), t('متوسط', 'Medium'), t('فنان صغير', 'Little artist')][l - 1];
 
+/// A drawing with whatever the child has painted in it so far.
+class ColoredView extends StatefulWidget {
+  const ColoredView(this.info, {super.key});
+  final DrawingInfo info;
+  @override
+  State<ColoredView> createState() => _ColoredViewState();
+}
+
+class _ColoredViewState extends State<ColoredView> {
+  int? _at;
+  Future<Uint8List?>? _paint;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (_, _) {
+      final at = store.colored[widget.info.id];
+      if (at != _at || _paint == null) {
+        _at = at;
+        _paint = store.coloring(widget.info.id);
+      }
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (at != null)
+            FutureBuilder(
+              future: _paint,
+              builder: (_, s) => s.data == null ? const SizedBox() : Image.memory(s.data!, cacheWidth: 420, fit: BoxFit.contain, gaplessPlayback: true),
+            ),
+          DrawingView(widget.info),
+        ],
+      );
+    },
+  );
+}
+
 class DrawingCard extends StatelessWidget {
-  const DrawingCard(this.info, {super.key, required this.onTap});
+  const DrawingCard(this.info, {super.key, required this.onTap, this.color = false});
+
+  /// In the colouring section: shows the paint, and nothing is locked.
+  final bool color;
   final DrawingInfo info;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final locked = store.isLocked(info), done = store.done.containsKey(info.id);
+    final locked = !color && store.isLocked(info), done = !color && store.done.containsKey(info.id);
     return Press(
       label: info.ar,
       onTap: onTap,
@@ -192,7 +230,7 @@ class DrawingCard extends StatelessWidget {
                   Positioned.fill(
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: DrawingView(info, color: locked ? C.line : C.ink),
+                      child: color ? ColoredView(info, key: ValueKey(info.id)) : DrawingView(info, color: locked ? C.line : C.ink),
                     ),
                   ),
                   if (locked)

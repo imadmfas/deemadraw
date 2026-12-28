@@ -80,7 +80,7 @@ mixin DrawingSession<T extends StatefulWidget> on State<T> {
     _tick?.cancel();
     _life.dispose();
     _awake(false);
-    store.save();
+    scheduleMicrotask(store.save); // it notifies listeners, which a closing tree cannot take
     super.dispose();
   }
 }

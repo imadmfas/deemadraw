@@ -53,10 +53,15 @@ void main() {
     expect(finishPhoto(img.encodeJpg(plain))!.page, isNull);
   });
 
-  test('flood fill stays inside closed lines and ignores taps on lines', () {
+  test('flood fill stays inside closed lines, even over dark paint', () {
     const w = 100, h = 100;
     final p = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 255);
-    void dark(int x, int y) => p.setAll((y * w + x) * 4, [59, 47, 99, 255]);
+    final lines = Uint8List(w * h * 4);
+    void dark(int x, int y) {
+      p.setAll((y * w + x) * 4, [59, 47, 99, 255]);
+      lines[(y * w + x) * 4 + 3] = 255;
+    }
+
     for (var i = 20; i < 80; i++) {
       for (var t = 0; t < 4; t++) {
         dark(i, 20 + t);
@@ -65,12 +70,22 @@ void main() {
         dark(76 + t, i);
       }
     }
-    final out = floodFill(FillJob(p, w, h, 50, 50, 0xFF0000FF))!;
-    bool on(int x, int y) => out[(y * w + x) * 4 + 3] == 255;
+    final out = floodFill(FillJob(p, w, h, 50, 50, 0xFF0000FF, lines: lines))!;
+    bool on(int x, int y, [Uint8List? o]) => (o ?? out)[(y * w + x) * 4 + 3] == 255;
     expect(on(50, 50), isTrue);
     expect(on(25, 25), isTrue);
     expect(on(10, 10), isFalse);
-    expect(floodFill(FillJob(p, w, h, 21, 50, 0xFF0000FF)), isNull);
+    // A tap on the line fills the nearest side of it.
+    expect(on(50, 50, floodFill(FillJob(p, w, h, 23, 50, 0xFF0000FF, lines: lines))), isTrue);
+    // Paint as dark as the lines can still be replaced, and stays inside.
+    for (var y = 24; y < 76; y++) {
+      for (var x = 24; x < 76; x++) {
+        p.setAll((y * w + x) * 4, [59, 47, 99, 255]);
+      }
+    }
+    final again = floodFill(FillJob(p, w, h, 50, 50, 0xFF00FFFF, lines: lines))!;
+    expect(on(50, 50, again), isTrue);
+    expect(on(10, 10, again), isFalse);
     expect(floodFill(FillJob(p, w, h, -1, 50, 0xFF0000FF)), isNull);
   });
 }

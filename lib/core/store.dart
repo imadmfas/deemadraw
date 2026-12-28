@@ -61,6 +61,10 @@ class Store extends ChangeNotifier {
   Map<String, int> done = {}; // drawing id -> times finished
   Map<String, int> doneLevel = {}, doneCat = {};
   Set<String> favorites = {}, dailyDone = {}, earned = {};
+
+  /// Drawings coloured on screen: id -> when last touched. The paint itself
+  /// lives in the photo box, so it is erased together with the photos.
+  Map<String, int> colored = {};
   List<AlbumItem> album = [];
   List<DrawingInfo> custom = [];
 
@@ -120,6 +124,7 @@ class Store extends ChangeNotifier {
       favorites = Set<String>.from(j['fav'] ?? []);
       dailyDone = Set<String>.from(j['daily'] ?? []);
       earned = Set<String>.from(j['badges'] ?? []);
+      colored = Map<String, int>.from(j['colored'] ?? {});
       album = [for (final a in j['album'] ?? []) AlbumItem.fromJson(a)];
       custom = [for (final c in j['custom'] ?? []) DrawingInfo.fromJson(c)];
     } catch (e) {
@@ -135,7 +140,7 @@ class Store extends ChangeNotifier {
         'name': name, 'lang': lang, 'avatar': avatar, 'session': sessionMinutes, 'girl': girl, 'voice': voice, //
         'iraqi': iraqi, 'sounds': sounds, 'unlockAll': unlockAll, 'hd': hdCamera, 'intro': seenIntro, 'stars': stars,
         'digital': digitalSaved, 'photos': photosMade, 'seconds': secondsDrawn, 'done': done, 'doneLevel': doneLevel,
-        'doneCat': doneCat, 'fav': [...favorites], 'daily': [...dailyDone], 'badges': [...earned],
+        'doneCat': doneCat, 'fav': [...favorites], 'daily': [...dailyDone], 'badges': [...earned], 'colored': colored,
         'album': [for (final a in album) a.toJson()], 'custom': [for (final c in custom) c.toJson()],
       }),
     );
@@ -196,6 +201,20 @@ class Store extends ChangeNotifier {
 
   Future<Uint8List?> artwork(String id) async => _photos?.get(id);
 
+  Future<Uint8List?> coloring(String id) async => colored.containsKey(id) ? _photos?.get('c:$id') : null;
+
+  /// Keeps the paint of an unfinished colouring; null forgets it.
+  Future<void> saveColoring(String id, Uint8List? png) async {
+    if (png == null) {
+      if (colored.remove(id) == null) return;
+      await _photos?.delete('c:$id');
+    } else {
+      await _photos?.put('c:$id', png);
+      colored[id] = DateTime.now().millisecondsSinceEpoch;
+    }
+    await save();
+  }
+
   Future<void> removeArtwork(AlbumItem a) async {
     album.remove(a);
     await _photos?.delete(a.id);
@@ -211,10 +230,12 @@ class Store extends ChangeNotifier {
   void removeCustom(DrawingInfo d) => update(() {
     custom.remove(d);
     favorites.remove(d.id);
+    if (colored.remove(d.id) != null) _photos?.delete('c:${d.id}');
   });
 
   Future<void> deletePhotos() async {
     album = [];
+    colored = {};
     await _photos?.clear();
     await _photos?.compact();
     await save();

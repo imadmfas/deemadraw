@@ -136,6 +136,16 @@ class HomeTab extends StatelessWidget {
             width: double.infinity,
             child: BigButton(icon: Icons.photo_camera_rounded, text: t('نرسم على الورق', 'Draw on paper'), color: const Color(0xFFDB2777), onTap: onLibrary),
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: BigButton(
+              icon: Icons.palette_rounded,
+              text: t('نلوّن على الشاشة', 'Colour on screen'),
+              color: const Color(0xFF0F766E),
+              onTap: () => Navigator.push(context, go(const ColoringScreen())),
+            ),
+          ),
         ],
       ),
     );
@@ -163,7 +173,7 @@ class HomeTab extends StatelessWidget {
                   Text(t(daily.ar, daily.en), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 6),
                   Text(
-                    done ? t('أكملته اليوم ✓', 'Done for today ✓') : t('ثلاث نجمات إضافية بانتظارك', '3 bonus stars are waiting'),
+                    done ? t('أحسنت، أكملته اليوم!', 'Done for today!') : t('ثلاث نجمات إضافية بانتظارك', '3 bonus stars are waiting'),
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                 ],
@@ -264,7 +274,12 @@ class HomeTab extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            GridView(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), gridDelegate: categoryGrid, children: [for (final q in quick) CategoryTile(library.category(q))]),
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: categoryGrid,
+              children: [for (final q in quick) CategoryTile(library.category(q))],
+            ),
           ],
         );
       },

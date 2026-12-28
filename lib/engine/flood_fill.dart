@@ -1,10 +1,14 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 class FillJob {
-  const FillJob(this.rgba, this.width, this.height, this.x, this.y, this.color, {this.tolerance = 60});
+  const FillJob(this.rgba, this.width, this.height, this.x, this.y, this.color, {this.lines, this.tolerance = 60});
 
   /// What the child sees: paint and lines flattened on white, RGBA.
   final Uint8List rgba;
+
+  /// The line art alone on transparent, RGBA. No fill ever crosses it.
+  final Uint8List? lines;
   final int width, height, x, y;
 
   /// 0xAABBGGRR, i.e. little-endian RGBA bytes.
@@ -12,23 +16,39 @@ class FillJob {
   final int tolerance;
 }
 
-/// Scanline fill of the region around (x, y). Returns an RGBA layer that is
+/// Scanline fill of the region around (x, y); a tap on a line counts for the
+/// nearest open spot, since small fingers rarely hit an eye exactly. Returns an RGBA layer that is
 /// transparent except for the filled area, grown a little so no pale rim is
 /// left along the anti-aliased lines. Null when the tap hits nothing fillable.
 Uint8List? floodFill(FillJob j) {
   final w = j.width, h = j.height;
   if (j.x < 0 || j.y < 0 || j.x >= w || j.y >= h) return null;
-  final p = j.rgba, s = (j.y * w + j.x) * 4;
+  final p = j.rgba, ink = j.lines;
+  bool wall(int i) => ink != null && ink[i * 4 + 3] > 110;
+  var start = j.y * w + j.x;
+  if (wall(start)) {
+    var best = 1 << 30;
+    for (var y = math.max(0, j.y - 9); y <= math.min(h - 1, j.y + 9); y++) {
+      for (var x = math.max(0, j.x - 9); x <= math.min(w - 1, j.x + 9); x++) {
+        final d = (x - j.x) * (x - j.x) + (y - j.y) * (y - j.y);
+        if (d < best && !wall(y * w + x)) {
+          best = d;
+          start = y * w + x;
+        }
+      }
+    }
+    if (best == 1 << 30) return null;
+  }
+  final s = start * 4;
   final r = p[s], g = p[s + 1], b = p[s + 2];
-  // Tapping a dark outline should not flood every line of the drawing.
-  if (r + g + b < 330 && (r - g).abs() < 60 && b - r < 75) return null;
   bool same(int i) {
+    if (wall(i)) return false;
     final k = i * 4;
     return (p[k] - r).abs() + (p[k + 1] - g).abs() + (p[k + 2] - b).abs() <= j.tolerance;
   }
 
   final m = Uint8List(w * h);
-  final st = <int>[j.y * w + j.x];
+  final st = <int>[start];
   while (st.isNotEmpty) {
     var i = st.removeLast();
     if (m[i] == 1) continue;
