@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <script>if(location.protocol==="http:"&&location.hostname.endsWith("murshiduk.com"))location.replace("https:"+location.href.slice(5))</script>
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="DIMA Draw - ديمة ترسم">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ديمة ترسم">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>ديمة ترسم | DIMA Draw</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body style="background:#FFF9F2;margin:0">
+  <div id="wait" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:700 20px system-ui;color:#3B2F63" dir="rtl">
+    <img src="icons/Icon-192.png" width="130" height="130" alt="">
+    <div>لحظة، نجهّز الألوان…</div>
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('wait')?.remove());
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('offline.js');
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
